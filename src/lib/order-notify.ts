@@ -103,8 +103,8 @@ async function sendTeamEmail(o: PlacedOrderNotice): Promise<"sent" | "skipped"> 
     ${addressBlock("Ship to", o.shipping?.address_1 ? o.shipping : b)}
     ${
       o.finance
-        ? `<p style="background:#fff4e5;padding:10px;border-left:4px solid #c73e37"><strong>Finance order.</strong> ${escape(financeComment(o.finance))} Call the buyer to start the GRENKE application.</p>`
-        : `<p style="color:#666">Paid by card through Stripe. The sales order is in Unleashed.</p>`
+        ? `<p style="background:#fff4e5;padding:10px;border-left:4px solid #c73e37"><strong>Finance order.</strong> ${escape(financeComment(o.finance))} Call the buyer to start the GRENKE application. <strong>Not ready to ship</strong> until GRENKE funds the lease. The sales order is in Unleashed as Paid (Parked / Paid) for the deposit.</p>`
+        : `<p>Paid in full by card through Stripe. The sales order is in Unleashed as <strong>Paid</strong> (Parked / Paid). <strong>Ready to ship.</strong></p>`
     }
   `;
   return resend({
