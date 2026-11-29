@@ -12,7 +12,7 @@ export const fitouts: Fitout[] = [
     slug: "boutique-fitness-fitout",
     name: "Boutique Fitness",
     blurb: "High-impact studio fitouts engineered for group energy and fast member throughput.",
-    image: "/category/cardio.jpg",
+    image: "/revl/wide-studio.jpg",
     intro:
       "Boutique studios live and die by atmosphere and reliability. We design floor layouts that move members through a session seamlessly, with equipment built to survive back-to-back classes.",
     points: [
@@ -44,7 +44,7 @@ export const fitouts: Fitout[] = [
     slug: "independent-gym-fitout",
     name: "Independent Gym",
     blurb: "Fitouts for independently owned gyms - the commercial-grade gear the big networks run, built around your brand.",
-    image: "/home/fitouts.jpg",
+    image: "/fitout/independent-gym.jpg",
     intro:
       "An independent gym wins members on its own name. We design, supply and install a complete floor across strength, weightlifting, cardio and functional training, with the same commercial-grade equipment we supply to large franchise networks, branded as yours.",
     points: [
@@ -70,7 +70,7 @@ export const fitouts: Fitout[] = [
     slug: "elite-sports-clubs-fitout",
     name: "Elite Sports Clubs",
     blurb: "Performance environments for professional athletes and high-performance programs.",
-    image: "/category/rigs-racks.jpg",
+    image: "/fitout/sports-club.jpg",
     intro:
       "Elite programs demand equipment that performs under maximal load, day after day. We specify and build strength and conditioning spaces to the standard your athletes expect.",
     points: [
