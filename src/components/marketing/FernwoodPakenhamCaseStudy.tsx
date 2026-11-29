@@ -70,11 +70,6 @@ const GALLERY = [
     alt: "Fernwood Pakenham's barre and mat studio with arched mirrors and timber floors",
     caption: "Barre studio",
   },
-  {
-    src: "/fernwood/pakenham/06.jpg",
-    alt: "Fernwood Pakenham's reformer pilates studio",
-    caption: "Reformer studio",
-  },
 ];
 
 export default function FernwoodPakenhamCaseStudy() {
