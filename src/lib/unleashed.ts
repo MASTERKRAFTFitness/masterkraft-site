@@ -15,6 +15,7 @@ import {
 } from "@/lib/woocommerce";
 import { skuAliases } from "@/lib/unleashed-aliases";
 import { getRange } from "@/lib/ranges";
+import { isQuoteOnlyCode } from "@/lib/custom-turf";
 import erpImageOverrides from "@/lib/erp-image-overrides.json";
 import { adminDb } from "@/lib/admin-db";
 import { ERP_MIRROR_TAG } from "@/lib/erp-mirror-tag";
@@ -589,7 +590,13 @@ export async function enrichCard(product: WcProduct, map: UnleashedMap): Promise
       };
     }
   }
-  return enrich(product, map);
+  // A variable product left here has no priced variation, so the card still
+  // sends the shopper to the page rather than adding the parent.
+  const card = enrich(product, map);
+  return {
+    ...card,
+    addable: product.type !== "variable" && !!product.sku && !isQuoteOnlyCode(product.sku),
+  };
 }
 
 export function lookupBySku(map: UnleashedMap, sku?: string): UnleashedEntry | null {
@@ -1173,6 +1180,13 @@ export type EnrichedProduct = {
   inStock: boolean;
   stockQty?: number;
   source: "unleashed" | "website";
+  /**
+   * The card may put this straight in the cart: one product, nothing to choose.
+   * Set only by the card builders (unitCard, enrichCard), and only where the
+   * product page itself would show a plain Add to Cart rather than a size
+   * picker, a bundle or the custom-turf calculator.
+   */
+  addable?: boolean;
 };
 
 // Prefer Unleashed price + stock; fall back to the WooCommerce RRP the site

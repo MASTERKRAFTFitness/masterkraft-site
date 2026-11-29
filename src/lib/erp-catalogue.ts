@@ -745,6 +745,9 @@ export function unitCard(unit: ErpUnit): { product: WcProduct; enriched: Enriche
         : undefined,
       inStock: unit.inStock,
       source: "unleashed",
+      // One code and no sizes is exactly when the product page shows a plain
+      // Add to Cart, so the card can too. Custom turf is sold by quote.
+      addable: !unit.isRange && unit.codes.length === 1 && !isQuoteOnlyCode(unit.codes[0]),
     },
   };
 }
