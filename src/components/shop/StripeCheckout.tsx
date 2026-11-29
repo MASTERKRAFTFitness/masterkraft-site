@@ -611,6 +611,66 @@ export default function StripeCheckout({
   return (
     <div className="grid lg:grid-cols-[1.4fr_1fr] gap-12">
       <div>
+        {/* GRENKE UP FRONT (Michael, 2026-11-30): the choice used to appear only
+            after freight was priced, at the foot of the form, so it was easy to
+            miss. It now leads the checkout as soon as the cart qualifies; the
+            figures follow the total, freight included once it is priced. It
+            sits outside the form on purpose: a form change clears the freight
+            quote, and choosing how to pay should not. */}
+        {phase === "details" && financeOffer && (
+          <fieldset id="pay-with" className="mb-10 scroll-mt-28">
+            <legend className="font-display uppercase tracking-wide text-lg mb-4">How would you like to pay?</legend>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <label
+                className={`relative flex items-start gap-3 border-2 px-4 py-4 cursor-pointer transition-colors ${
+                  payWith === "grenke" ? "border-accent bg-accent/5" : "border-line hover:border-ink"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="pay_with"
+                  checked={payWith === "grenke"}
+                  onChange={() => setPayWith("grenke")}
+                  className="mt-[5px] h-4 w-4 flex-none accent-accent"
+                />
+                <span>
+                  <span className="block text-xs font-mono uppercase tracking-widest text-accent-600">
+                    GRENKE lease finance
+                  </span>
+                  <span className="block mt-1 text-2xl font-semibold text-ink">
+                    {aud.format(financeOffer.weekly)}
+                    <span className="text-sm font-normal text-ash">/week ex GST</span>
+                  </span>
+                  <span className="block text-xs text-ash mt-1 leading-relaxed">
+                    {aud.format(financeOffer.deposit)} deposit today (20%), then a lease for the remaining{" "}
+                    {aud.format(financeOffer.balance)} over {FINANCE_TERM_MONTHS} months. For businesses,
+                    subject to approval. We call you to arrange it.
+                  </span>
+                </span>
+              </label>
+              <label
+                className={`flex items-start gap-3 border-2 px-4 py-4 cursor-pointer transition-colors ${
+                  payWith === "full" ? "border-ink" : "border-line hover:border-ink"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="pay_with"
+                  checked={payWith === "full"}
+                  onChange={() => setPayWith("full")}
+                  className="mt-[5px] h-4 w-4 flex-none accent-accent"
+                />
+                <span>
+                  <span className="block text-xs font-mono uppercase tracking-widest text-ash">Pay in full</span>
+                  <span className="block mt-1 text-2xl font-semibold text-ink">{aud.format(financeOffer.orderTotal)}</span>
+                  <span className="block text-xs text-ash mt-1 leading-relaxed">
+                    By card or digital wallet{freight ? ", freight included" : ". Plus freight, priced from your address below"}.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+        )}
         {phase === "details" && (
           <form ref={formRef} onSubmit={onSubmit} onChange={onFormChange} className="relative space-y-4">
             <h2 className="font-display uppercase tracking-wide text-lg mb-2">Billing & Delivery</h2>
@@ -645,7 +705,14 @@ export default function StripeCheckout({
                 </span>
               </span>
             </label>
-            <input name="company" aria-label="Company / gym name (optional)" placeholder="Company / gym name (optional)" className={fieldClass} />
+            {/* GRENKE leases to businesses: /api/payment-intent refuses finance without a company name. */}
+            <input
+              name="company"
+              required={financing}
+              aria-label={financing ? "Company / gym name (required for GRENKE)" : "Company / gym name (optional)"}
+              placeholder={financing ? "Company / gym name (required for GRENKE)" : "Company / gym name (optional)"}
+              className={fieldClass}
+            />
             <input name="address_1" required aria-label="Delivery address" placeholder="Delivery address" className={fieldClass} />
             <div className="grid sm:grid-cols-3 gap-4">
               <input name="city" required aria-label="Suburb" placeholder="Suburb" className={fieldClass} />
@@ -659,40 +726,6 @@ export default function StripeCheckout({
               </select>
               <input name="postcode" required aria-label="Postcode" placeholder="Postcode" className={fieldClass} />
             </div>
-            {canContinue && financeOffer && (
-              <fieldset className="border border-line">
-                <legend className="sr-only">How would you like to pay?</legend>
-                <label className="flex items-start gap-3 px-4 py-3 text-sm cursor-pointer border-b border-line">
-                  <input
-                    type="radio"
-                    name="pay_with"
-                    checked={payWith === "full"}
-                    onChange={() => setPayWith("full")}
-                    className="mt-[3px] h-4 w-4 flex-none accent-accent"
-                  />
-                  <span className="font-medium">Pay in full today ({aud.format(financeOffer.orderTotal)})</span>
-                </label>
-                <label className="flex items-start gap-3 px-4 py-3 text-sm cursor-pointer">
-                  <input
-                    type="radio"
-                    name="pay_with"
-                    checked={payWith === "grenke"}
-                    onChange={() => setPayWith("grenke")}
-                    className="mt-[3px] h-4 w-4 flex-none accent-accent"
-                  />
-                  <span>
-                    <span className="font-medium">
-                      GRENKE lease finance: from {aud.format(financeOffer.weekly)}/week
-                    </span>
-                    <span className="block text-xs text-ash mt-0.5">
-                      Pay a 20% deposit of {aud.format(financeOffer.deposit)} today. We call you to arrange
-                      a GRENKE lease for the remaining {aud.format(financeOffer.balance)} over{" "}
-                      {FINANCE_TERM_MONTHS} months. Repayments ex GST, for businesses, subject to approval.
-                    </span>
-                  </span>
-                </label>
-              </fieldset>
-            )}
             {(error || freightNotice) && (
               <p className="text-accent-600 text-sm">{error ?? freightNotice}</p>
             )}
@@ -925,10 +958,18 @@ export default function StripeCheckout({
             </p>
           </div>
         )}
-        {!financing && !serverFinance && financeOffer && (
-          <p className="text-xs text-ash">
-            Or lease it through GRENKE from {aud.format(financeOffer.weekly)}/week with a 20% deposit.
-          </p>
+        {!financing && !serverFinance && financeOffer && phase === "details" && (
+          <button
+            type="button"
+            onClick={() => {
+              setPayWith("grenke");
+              document.getElementById("pay-with")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="mt-2 w-full text-left border border-accent/40 bg-accent/5 px-3 py-2 text-sm text-ink hover:border-accent"
+          >
+            Or lease it through GRENKE from <span className="font-semibold">{aud.format(financeOffer.weekly)}/week</span> ex
+            GST with a 20% deposit <span className="text-accent-600">→</span>
+          </button>
         )}
       </aside>
     </div>
