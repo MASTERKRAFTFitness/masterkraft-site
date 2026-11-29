@@ -1,0 +1,6 @@
+# Built output and the Unleashed price snapshot hold trade (T6) prices.
+# The repo is public, so keep them local. Rebuild with prices.mjs + build.py.
+prices.json
+*.pdf
+*.html
+preview.png
