@@ -70,8 +70,44 @@ function checkoutIdFor(): string {
 export function forgetCheckoutId() {
   try {
     localStorage.removeItem(CHECKOUT_ID_KEY);
+    sessionStorage.removeItem(DETAILS_KEY);
   } catch {
     /* nothing to forget */
+  }
+}
+
+// KEPT WHILE THEY SHOP ON (Michael, 2026-11-30). The form and the freight
+// quote lived only in this component, so a customer who calculated freight,
+// went back for one more thing and returned found an empty form and no
+// freight. What they typed and what it was quoted at are kept here, for the
+// tab only (sessionStorage: an address should not outlive the visit on a
+// shared computer), and cleared with the checkout id once paid or quoted.
+//
+// The quote is restored only for the cart it was quoted for (`cartKey`). A
+// cart that changed gets the address back and a fresh quote, never the old
+// price. Either way payment-intent re-prices freight before anything is charged.
+const DETAILS_KEY = "mk-checkout-details";
+type SavedQuote = {
+  cartKey: string;
+  freight: { service: string; carrier: string; price: number } | null;
+  serviceId?: string;
+  required: boolean;
+  reason: string | null;
+};
+type SavedDetails = { billing: Billing; reminder: boolean; quote?: SavedQuote };
+function readDetails(): SavedDetails | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DETAILS_KEY) ?? "null");
+    return d && typeof d.billing === "object" ? d : null;
+  } catch {
+    return null;
+  }
+}
+function writeDetails(d: SavedDetails) {
+  try {
+    sessionStorage.setItem(DETAILS_KEY, JSON.stringify(d));
+  } catch {
+    /* only a convenience */
   }
 }
 
@@ -289,11 +325,25 @@ export default function StripeCheckout({
   function onFormChange() {
     invalidateQuote();
     if (probeTimer.current) clearTimeout(probeTimer.current);
-    probeTimer.current = setTimeout(startProbe, 600);
+    probeTimer.current = setTimeout(() => {
+      saveDetails();
+      startProbe();
+    }, 600);
+  }
+
+  /** The form as typed, and the quote if one stands for this cart - see DETAILS_KEY. */
+  function saveDetails(quote?: SavedQuote) {
+    const form = formRef.current;
+    if (!form) return;
+    writeDetails({
+      billing: billingFrom(form),
+      reminder: new FormData(form).get("cart_reminder") === "on",
+      quote,
+    });
   }
 
   /** Step one: price the delivery and show it, charging nothing. */
-  async function calculateFreight(b: Billing) {
+  async function calculateFreight(b: Billing, { autoQuote = true }: { autoQuote?: boolean } = {}) {
     // A probe still waiting on its timer is now pointless: this call asks the
     // same question. One already in flight for this same address is waited
     // for, so this call is answered from the warm cache rather than asking the
@@ -333,15 +383,21 @@ export default function StripeCheckout({
     // Letting the customer switch between them needs a chooser that does not
     // exist yet, so the cheapest is taken. See LAUNCH.md.
     if (fq.selected?.id) setFreightServiceId(fq.selected.id);
-    setFreight(
-      fq.selected
-        ? { service: fq.selected.service, carrier: fq.selected.carrier, price: fq.selected.price }
-        : null
-    );
+    const priced = fq.selected
+      ? { service: fq.selected.service, carrier: fq.selected.carrier, price: fq.selected.price }
+      : null;
+    setFreight(priced);
     setQuoted(true);
+    saveDetails({
+      cartKey: JSON.stringify(refsFrom(items)),
+      freight: priced,
+      serviceId: fq.selected?.id ?? freightServiceId,
+      required: Boolean(fq.required),
+      reason: fq.reason ?? null,
+    });
     // A cart only a person can price goes to them now, rather than waiting on a
     // button the customer has shown they will not press. See quotesAutomatically.
-    if (fq.required && !fq.selected && quotesAutomatically(fq.reason)) {
+    if (autoQuote && fq.required && !fq.selected && quotesAutomatically(fq.reason)) {
       setAutoQuoting(true);
       try {
         await sendQuote(b, fq.reason, true);
@@ -391,6 +447,47 @@ export default function StripeCheckout({
     setPhase("payment");
     lock(); // freeze the cart while this payment is in flight
   }
+
+  // Back from shopping: put the form back, then the freight. The fields are
+  // uncontrolled, so they are filled directly; that fires no change event, so
+  // nothing here invalidates the quote it is about to restore.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const saved = readDetails();
+    const form = formRef.current;
+    if (!saved || !form) return;
+    for (const [name, value] of Object.entries(saved.billing)) {
+      const field = form.elements.namedItem(name);
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = value;
+    }
+    const reminder = form.elements.namedItem("cart_reminder");
+    if (reminder instanceof HTMLInputElement) reminder.checked = saved.reminder;
+    const q = saved.quote;
+    if (!q) return;
+    if (q.cartKey === JSON.stringify(refsFrom(items))) {
+      // Restoring state saved by this component, from storage the server
+      // cannot read - the same reasoning as CartProvider's hydration.
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setFreight(q.freight);
+      setFreightServiceId(q.serviceId);
+      setFreightRequired(q.required);
+      setFreightReason(q.reason);
+      setQuoted(true);
+      /* eslint-enable react-hooks/set-state-in-effect */
+      return;
+    }
+    // The cart changed while they shopped, so the old price is wrong. Price the
+    // new cart for the same address, as if they had pressed the button - but
+    // send nothing to the team unasked; that still needs the button.
+    setLoading(true);
+    calculateFreight(saved.billing, { autoQuote: false })
+      .catch((err) => setError(err instanceof Error ? err.message : "Something went wrong."))
+      .finally(() => setLoading(false));
+    // Once, on mount, for the cart this checkout opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -510,7 +607,6 @@ export default function StripeCheckout({
     setFreightServiceId(undefined);
     setServerTotal(null);
   }
-
 
   return (
     <div className="grid lg:grid-cols-[1.4fr_1fr] gap-12">
