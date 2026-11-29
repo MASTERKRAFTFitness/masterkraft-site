@@ -211,6 +211,16 @@ describe("the buyer survives a shared customer account", () => {
     expect((build(base) as Record<string, string>).OrderStatus).toBe("Parked");
   });
 
+  it("a card-paid order is Parked with Custom Order Status Paid", () => {
+    expect((build(base) as Record<string, unknown>).CustomOrderStatus).toBe("Paid");
+  });
+
+  it("an order with no payment (a quote request) has no custom status", () => {
+    const p = build({ ...base, paymentIntentId: undefined }) as Record<string, unknown>;
+    expect(p.OrderStatus).toBe("Parked");
+    expect(p.CustomOrderStatus).toBeNull();
+  });
+
   it("carries the payment reference as CustomerRef, so a bank line reconciles", () => {
     expect((build(base) as Record<string, string>).CustomerRef).toBe("pi_test_123");
   });

@@ -343,6 +343,11 @@ export function buildSalesOrderPayload(
     // right door: an order arrives for someone to look at, not straight into
     // picking. Changing this changes what the warehouse acts on unprompted.
     OrderStatus: "Parked",
+    // Paid by card (a Stripe PaymentIntent on the order): Custom Order Status
+    // "Paid", as the portals' paid orders (Michael, 2026-11-30). Unleashed takes
+    // a custom status only on a Parked order. A quote request carries no
+    // payment, so it stays plain Parked.
+    CustomOrderStatus: input.paymentIntentId ? "Paid" : null,
     Customer: customer,
     // Wbsync put the WooCommerce order number here. The payment reference is the
     // equivalent handle now — it is what reconciles a bank line to this order.
