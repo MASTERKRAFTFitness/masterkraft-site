@@ -334,7 +334,7 @@ export default async function ProductPage({
       lookupBySku(unleashed, variants[0]?.code)?.brand
   );
 
-  // Business lease finance on a single item over $5,000 ex GST (grenke-finance.ts).
+  // Business lease finance on a single item of $5,000 inc GST or more (grenke-finance.ts).
   const financeFrom = !usesVariants && !isCustomTurf && enriched.priceValue > 0 ? financeSplit(enriched.priceValue) : null;
   const validUntil = priceValidUntil();
   // Read by Merchant Center's store quality score, and checked by Google
@@ -509,7 +509,7 @@ export default async function ProductPage({
                   · Prices inc. GST
                 </p>
                 {/* GRENKE, shown before the cart (Michael, 2026-11-25): on
-                    anything over $5,000 ex GST, the weekly lease on the 80%
+                    anything of $5,000 inc GST or more, the weekly lease on the 80%
                     left after the checkout deposit. Same maths as checkout. */}
                 {financeFrom && (
                   <p className="mt-3 text-sm text-ash">

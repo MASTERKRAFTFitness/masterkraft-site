@@ -122,7 +122,7 @@ export async function POST(request: Request) {
   const split = finance === "grenke" ? financeSplit(orderTotal) : null;
   if (finance === "grenke" && !split) {
     return NextResponse.json(
-      { ok: false, error: "GRENKE finance is for orders over $5,000 ex GST. Please pay in full.", finance: false },
+      { ok: false, error: "GRENKE finance is for orders of $5,000 inc GST or more. Please pay in full.", finance: false },
       { status: 422 }
     );
   }

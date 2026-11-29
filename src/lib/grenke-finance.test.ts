@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { financeEligible, financeMetadata, financeSplit, isFinanceIntent } from "./grenke-finance";
 
 describe("grenke finance", () => {
-  it("is offered only over $5,000 ex GST", () => {
-    expect(financeEligible(5500)).toBe(false); // exactly $5,000 ex GST
-    expect(financeEligible(5500.11)).toBe(true);
-    expect(financeEligible(4999)).toBe(false);
-    expect(financeSplit(5000)).toBeNull();
+  it("is offered from $5,000 inc GST", () => {
+    expect(financeEligible(5000)).toBe(true); // exactly $5,000 inc GST
+    expect(financeEligible(4999.99)).toBe(false);
+    expect(financeSplit(4999.99)).toBeNull();
+    expect(financeSplit(5000)?.deposit).toBe(1000);
   });
 
   it("splits a 20% deposit and prices the rest at the 60-month factor", () => {
