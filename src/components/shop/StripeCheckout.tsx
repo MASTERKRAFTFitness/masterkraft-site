@@ -168,7 +168,7 @@ export default function StripeCheckout({
   // nothing off and says why, rather than vanishing.
   const promoActive = promo !== null && subtotal > promo.minSpendOver;
   const discount = promoActive ? Math.min(promo.discount, subtotal) : 0;
-  // GRENKE FINANCE (2026-11-23), for orders over $5,000 ex GST: a 20% deposit by
+  // GRENKE FINANCE (2026-11-23), for orders of $5,000 inc GST or more: a 20% deposit by
   // card today, the rest leased through GRENKE - see lib/grenke-finance. The
   // figures shown before payment are worked out here from the same total as the
   // summary; once the intent exists, the server's figures replace them.

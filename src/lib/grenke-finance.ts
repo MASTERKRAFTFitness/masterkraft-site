@@ -1,6 +1,6 @@
 // GRENKE LEASE FINANCE AT CHECKOUT (2026-11-23).
 //
-// An order over $5,000 ex GST can be financed through GRENKE: the buyer pays a
+// An order of $5,000 inc GST or more can be financed through GRENKE: the buyer pays a
 // 20% deposit by card at checkout, the order is placed, and the team arranges
 // the GRENKE lease for the rest by phone (there is no GRENKE API). The checkout
 // shows what the lease would cost, as a weekly figure over 60 months.
@@ -13,7 +13,8 @@
 //
 // GRENKE leases to businesses only, so this is a business option.
 
-export const FINANCE_THRESHOLD_EX_GST = 5000;
+// $5,000 inc GST and over (Michael, 30 Nov 2026; was over $5,000 ex GST).
+export const FINANCE_THRESHOLD_INC_GST = 5000;
 export const FINANCE_DEPOSIT_SHARE = 0.2;
 export const FINANCE_TERM_MONTHS = 60;
 
@@ -44,9 +45,9 @@ export type FinanceSplit = {
   weekly: number;
 };
 
-/** Over the threshold, judged on the whole order ex GST (what GRENKE invoices). */
+/** At or over the threshold, judged on the whole order inc GST, freight included. */
 export function financeEligible(orderTotalIncGst: number): boolean {
-  return Number.isFinite(orderTotalIncGst) && orderTotalIncGst / GST > FINANCE_THRESHOLD_EX_GST;
+  return Number.isFinite(orderTotalIncGst) && orderTotalIncGst >= FINANCE_THRESHOLD_INC_GST;
 }
 
 /**

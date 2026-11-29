@@ -7,9 +7,8 @@ import PageSchema from "@/components/seo/PageSchema";
 import {
   FINANCE_DEPOSIT_SHARE,
   FINANCE_TERM_MONTHS,
-  FINANCE_THRESHOLD_EX_GST,
+  FINANCE_THRESHOLD_INC_GST,
   financeSplit,
-  leaseRepayment,
 } from "@/lib/grenke-finance";
 
 const pct = Math.round(FINANCE_DEPOSIT_SHARE * 100);
@@ -28,9 +27,9 @@ export const metadata: Metadata = {
 const aud = (n: number) =>
   n.toLocaleString("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: n % 1 ? 2 : 0 });
 
-// Worked example from the same calculator checkout uses: the threshold amount
-// ex GST (leaseRepayment takes inc GST), over the default term.
-const example = leaseRepayment(FINANCE_THRESHOLD_EX_GST * 1.1, FINANCE_TERM_MONTHS);
+// Worked example from the same calculator checkout uses: the smallest order
+// GRENKE can finance.
+const example = financeSplit(FINANCE_THRESHOLD_INC_GST);
 
 type Provider = {
   name: string;
@@ -78,13 +77,13 @@ const providers: Provider[] = [
         ? [
             {
               label: "Example",
-              value: `${aud(example.financedExGst)} ex GST over ${example.termMonths} months is about ${aud(example.weekly)}/week (${aud(example.monthly)}/month) ex GST`,
+              value: `A ${aud(example.orderTotal)} order inc GST: ${aud(example.deposit)} deposit, then about ${aud(example.weekly)}/week (${aud(example.monthly)}/month) ex GST over ${example.termMonths} months`,
             },
           ]
         : []),
       {
         label: "At checkout",
-        value: `Orders over ${aud(FINANCE_THRESHOLD_EX_GST)} ex GST can choose GRENKE: pay a ${FINANCE_DEPOSIT_SHARE * 100}% deposit by card and we arrange the lease for the rest`,
+        value: `Orders of ${aud(FINANCE_THRESHOLD_INC_GST)} inc GST or more can choose GRENKE: pay a ${FINANCE_DEPOSIT_SHARE * 100}% deposit by card and we arrange the lease for the rest`,
       },
       { label: "Other Benefits", value: "Possibly tax deductible, electronic signature" },
     ],
@@ -92,7 +91,7 @@ const providers: Provider[] = [
 ];
 
 const process = [
-  `Order online and choose GRENKE finance at checkout (orders over ${money(FINANCE_THRESHOLD_EX_GST)} ex GST), paying the ${pct}% deposit by card. Or get a quote from MasterKraft for your gym and fitness equipment.`,
+  `Order online and choose GRENKE finance at checkout (orders of ${money(FINANCE_THRESHOLD_INC_GST)} inc GST or more), paying the ${pct}% deposit by card. Or get a quote from MasterKraft for your gym and fitness equipment.`,
   "Contact us to apply today — the application is done over the phone in approximately 10 minutes.",
   "Once approved, the paperwork is sent via DocuSign for signature.",
   "Once GRENKE approves and the lease is signed, the equipment is released to you (pending availability).",
@@ -145,7 +144,7 @@ export default function FinancePage() {
         <div className="container-mk py-16 max-w-3xl">
           <Eyebrow className="mb-6">GRENKE: what it costs a week</Eyebrow>
           <p className="text-ash leading-relaxed">
-            For businesses, on orders over {money(FINANCE_THRESHOLD_EX_GST)} ex GST. You pay a {pct}% deposit by card at checkout and
+            For businesses, on orders of {money(FINANCE_THRESHOLD_INC_GST)} inc GST or more. You pay a {pct}% deposit by card at checkout and
             GRENKE leases the rest over {FINANCE_TERM_MONTHS / 12} years. We call you to do the application, and dispatch once GRENKE
             approves it.
           </p>
