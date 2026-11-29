@@ -4,7 +4,13 @@ import Link from "next/link";
 import PageHero from "@/components/marketing/PageHero";
 import Eyebrow from "@/components/ui/Eyebrow";
 import PageSchema from "@/components/seo/PageSchema";
-import { FINANCE_DEPOSIT_SHARE, FINANCE_TERM_MONTHS, FINANCE_THRESHOLD_EX_GST, financeSplit } from "@/lib/grenke-finance";
+import {
+  FINANCE_DEPOSIT_SHARE,
+  FINANCE_TERM_MONTHS,
+  FINANCE_THRESHOLD_EX_GST,
+  financeSplit,
+  leaseRepayment,
+} from "@/lib/grenke-finance";
 
 const pct = Math.round(FINANCE_DEPOSIT_SHARE * 100);
 const money = (n: number) => `$${n.toLocaleString("en-AU", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -19,10 +25,16 @@ export const metadata: Metadata = {
   alternates: { canonical: "/finance" },
 };
 
+const aud = (n: number) =>
+  n.toLocaleString("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: n % 1 ? 2 : 0 });
+
+// Worked example from the same calculator checkout uses: the threshold amount
+// ex GST (leaseRepayment takes inc GST), over the default term.
+const example = leaseRepayment(FINANCE_THRESHOLD_EX_GST * 1.1, FINANCE_TERM_MONTHS);
+
 type Provider = {
   name: string;
   logo: string;
-  comingSoon?: boolean;
   specs: { label: string; value: string }[];
 };
 
@@ -60,9 +72,20 @@ const providers: Provider[] = [
       { label: "Lending limit", value: "Up to $75,000 low doc, and beyond" },
       { label: "Leasing Type", value: "Business (Leasing)" },
       { label: "Repayments", value: "Monthly or quarterly, 1-5 years" },
-      { label: "Online", value: `Orders over ${money(FINANCE_THRESHOLD_EX_GST)} ex GST: pay a ${pct}% deposit at checkout and lease the rest` },
       { label: "Establishment Fee", value: "One-off account establishment fee" },
       { label: "Approval Process", value: "20 minutes or less" },
+      ...(example
+        ? [
+            {
+              label: "Example",
+              value: `${aud(example.financedExGst)} ex GST over ${example.termMonths} months is about ${aud(example.weekly)}/week (${aud(example.monthly)}/month) ex GST`,
+            },
+          ]
+        : []),
+      {
+        label: "At checkout",
+        value: `Orders over ${aud(FINANCE_THRESHOLD_EX_GST)} ex GST can choose GRENKE: pay a ${FINANCE_DEPOSIT_SHARE * 100}% deposit by card and we arrange the lease for the rest`,
+      },
       { label: "Other Benefits", value: "Possibly tax deductible, electronic signature" },
     ],
   },
@@ -103,10 +126,7 @@ export default function FinancePage() {
                 <Image src={p.logo} alt={`${p.name} logo`} fill className="object-contain p-6" sizes="(max-width:768px) 100vw, 33vw" />
               </div>
               <div className="p-6 flex-1">
-                <h2 className="text-xl font-bold">
-                  {p.name}
-                  {p.comingSoon && <span className="text-ash font-normal"> (coming soon)</span>}
-                </h2>
+                <h2 className="text-xl font-bold">{p.name}</h2>
                 <dl className="mt-4 space-y-2 text-sm leading-relaxed">
                   {p.specs.map((s) => (
                     <div key={s.label}>

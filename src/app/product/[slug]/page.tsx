@@ -21,11 +21,13 @@ import { getGallery } from "@/lib/product-gallery";
 import AddToCartButton from "@/components/shop/AddToCartButton";
 import CustomTurfCalculator from "@/components/shop/CustomTurfCalculator";
 import { CUSTOM_TURF_CODE } from "@/lib/custom-turf";
+import { installShowcaseFor } from "@/lib/installed-at";
+import InstalledAt from "@/components/shop/InstalledAt";
 import VariantSelector, { type Variant } from "@/components/shop/VariantSelector";
 import { VariantSelectionProvider } from "@/components/shop/VariantSelection";
 import SizeTable from "@/components/shop/SizeTable";
 import { getRange, sizesFromCodes } from "@/lib/ranges";
-import { brandDisplayName, erpUnitBySlug, erpUnitsInGroup, ownUnitForClearance, unitAsProduct, unitCard, unitDescription } from "@/lib/erp-catalogue";
+import { brandDisplayName, erpUnitBySlug, erpUnitsInGroup, ownUnitForClearance, unitAsProduct, unitCard, unitDescription, withUnitFinish } from "@/lib/erp-catalogue";
 import { authoredOverviewHtml, getProductContent, resolveCopy, resolveDocuments, resolveSpecs } from "@/lib/product-content";
 import { renderedLength, withoutBrandIfLong, TITLE_ADD_FLOOR, TITLE_ADD_MAX } from "@/lib/page-title";
 import { padDescription } from "@/lib/meta-description";
@@ -109,7 +111,7 @@ export async function generateMetadata({
   ]);
   const unit = wooProduct ? undefined : erpUnitBySlug(unleashed, slug);
   const p = wooProduct
-    ? withErpImages(wooProduct, unleashed, gallery)
+    ? withUnitFinish(withErpImages(wooProduct, unleashed, gallery), unleashed)
     : unit && unitAsProduct(unit, { withCopy: true });
   if (!p) return { title: "Product" };
   // Authored copy wins over the snapshot's. A WooCommerce short_description is
@@ -195,7 +197,7 @@ export default async function ProductPage({
   // for a unit — unitAsProduct is ERP-sourced already — and a no-op for the
   // products the ERP has no photograph of. See withErpImages.
   const base = wooProduct
-    ? withErpImages(wooProduct, unleashed, gallery)
+    ? withUnitFinish(withErpImages(wooProduct, unleashed, gallery), unleashed)
     : withErpImages(unitAsProduct(unit!, { withCopy: true }), unleashed, gallery);
 
   // The same override as in generateMetadata, field by field: `short` replaces
@@ -290,6 +292,8 @@ export default async function ProductPage({
   }));
   const usesVariants = variants.length > 0;
   const isCustomTurf = product.sku?.trim().toUpperCase() === CUSTOM_TURF_CODE;
+  // Club photos of this product in use, when a case study has them (below the gallery, not in it).
+  const installShowcase = installShowcaseFor([product.sku, ...(unit?.codes ?? []), ...variants.map((v) => v.code)]);
   const variantPrices = variants.map((v) => v.priceValue).filter((v) => v > 0);
 
   // Every size's photograph, from Unleashed's own CDN, with the snapshot's
@@ -648,6 +652,8 @@ export default async function ProductPage({
 
       </section>
       </VariantSelectionProvider>
+
+      {installShowcase && <InstalledAt showcase={installShowcase} />}
 
       {related.length > 0 && (
         <section className="bg-smoke">
