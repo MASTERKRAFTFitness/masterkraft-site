@@ -36,6 +36,7 @@
 // Only card orders the website took (a Stripe "pi_" on the order) are touched.
 // A trade order's invoicing is the office's, on the office's terms.
 import { adminDb } from "@/lib/admin-db";
+import { emailInvoices, invoiceEmailsFrom, type EmailDeps, type EmailResult, type EmailRow } from "@/lib/invoice-email";
 import { internalRecipients } from "@/lib/notify-recipients";
 import { isWebOrder } from "@/lib/shipped-notices";
 import {
@@ -207,8 +208,11 @@ function escape(s: string) {
 }
 
 /** The team's summary of one run, or null when there is nothing to say. */
-export function summaryEmail(r: CompletionResult): { subject: string; html: string } | null {
-  if (!r.invoiced.length && !r.problems.length) return null;
+export function summaryEmail(
+  r: CompletionResult,
+  e: EmailResult = { sent: [], problems: [] }
+): { subject: string; html: string } | null {
+  if (!r.invoiced.length && !r.problems.length && !e.sent.length && !e.problems.length) return null;
   const parts = [];
   if (r.invoiced.length) {
     parts.push(
@@ -223,8 +227,24 @@ export function summaryEmail(r: CompletionResult): { subject: string; html: stri
         `<ul>${r.problems.map((x) => `<li>${escape(x.order)}: ${escape(x.error)}${x.final ? " <strong>(not retrying: please raise the invoice by hand)</strong>" : " (will retry next hour)"}</li>`).join("")}</ul>`
     );
   }
+  if (e.sent.length) {
+    parts.push(
+      `<p>These tax invoices were emailed to the customer:</p>` +
+        `<ul>${e.sent.map((x) => `<li>${escape(x.invoice)} (${escape(x.order)}) to ${escape(x.to)}</li>`).join("")}</ul>`
+    );
+  }
+  if (e.problems.length) {
+    parts.push(
+      `<p>These invoices could not be emailed to the customer:</p>` +
+        `<ul>${e.problems.map((x) => `<li>${escape(x.order)}: ${escape(x.error)}${x.final ? " <strong>(not retrying: please send it from Xero)</strong>" : " (will retry next hour)"}</li>`).join("")}</ul>`
+    );
+  }
+  const needs = r.problems.length + e.problems.length;
   return {
-    subject: `Web order invoices: ${r.invoiced.length} raised${r.problems.length ? `, ${r.problems.length} need attention` : ""}`,
+    subject:
+      `Web order invoices: ${r.invoiced.length} raised` +
+      (e.sent.length ? `, ${e.sent.length} emailed to customer` : "") +
+      (needs ? `, ${needs} need attention` : ""),
     html: parts.join(""),
   };
 }
@@ -234,7 +254,7 @@ export function notifyList(raw = process.env.COMPLETE_ON_SHIP_NOTIFY): string[] 
   return raw?.trim() ? internalRecipients(raw) : internalRecipients();
 }
 
-async function sendEmail(msg: { to: string[]; subject: string; html: string }) {
+async function sendEmail(msg: { to: string[]; reply_to?: string; subject: string; html: string }) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.QUOTE_FROM_EMAIL;
   if (!apiKey || !from) throw new Error("RESEND_API_KEY / QUOTE_FROM_EMAIL not set");
@@ -266,7 +286,47 @@ function storeDeps(db: SupabaseClient): Pick<Deps, "rows" | "save"> {
   };
 }
 
-export type RunResult = CompletionResult & { ok: boolean; error?: string; shipped: number };
+function emailStoreDeps(db: SupabaseClient): Pick<EmailDeps, "pending" | "claim" | "markSent" | "markFailed"> {
+  return {
+    async pending(from) {
+      const { data, error } = await db
+        .from("order_completions")
+        .select("order_number, invoice_number, customer_email_attempts")
+        .eq("outcome", "invoiced")
+        .is("customer_emailed_at", null)
+        .gte("updated_at", from.toISOString());
+      if (error) throw new Error(`order_completions: ${error.message}`);
+      return (data ?? []) as EmailRow[];
+    },
+    async claim(orderNumber, staleBefore) {
+      const { data, error } = await db
+        .from("order_completions")
+        .update({ customer_email_claimed_at: new Date().toISOString() })
+        .eq("order_number", orderNumber)
+        .is("customer_emailed_at", null)
+        .or(`customer_email_claimed_at.is.null,customer_email_claimed_at.lt.${staleBefore.toISOString()}`)
+        .select("order_number");
+      if (error) throw new Error(`order_completions: ${error.message}`);
+      return (data ?? []).length > 0;
+    },
+    async markSent(orderNumber, email) {
+      const { error } = await db
+        .from("order_completions")
+        .update({ customer_emailed_at: new Date().toISOString(), customer_email: email, customer_email_error: null })
+        .eq("order_number", orderNumber);
+      if (error) throw new Error(`order_completions: ${error.message}`);
+    },
+    async markFailed(orderNumber, attempts, message) {
+      const { error } = await db
+        .from("order_completions")
+        .update({ customer_email_claimed_at: null, customer_email_attempts: attempts, customer_email_error: message })
+        .eq("order_number", orderNumber);
+      if (error) throw new Error(`order_completions: ${error.message}`);
+    },
+  };
+}
+
+export type RunResult = CompletionResult & { ok: boolean; error?: string; shipped: number; emails?: EmailResult };
 
 /** One pass, for the cron. */
 export async function runCompleteOnShip(now = new Date()): Promise<RunResult> {
@@ -295,9 +355,24 @@ export async function runCompleteOnShip(now = new Date()): Promise<RunResult> {
     ...storeDeps(db),
   });
 
-  const email = summaryEmail(result);
+  // The customer's copy. A failure here never undoes or blocks the invoicing above.
+  let emails: EmailResult = { sent: [], problems: [] };
+  const emailFrom = invoiceEmailsFrom();
+  if (emailFrom) {
+    emails = await emailInvoices(emailFrom, {
+      ...emailStoreDeps(db),
+      getOrder: getSalesOrder,
+      getInvoices: getInvoicesForOrder,
+      send: sendEmail,
+    }).catch((e) => {
+      console.error("[complete-on-ship] invoice emails failed", e);
+      return { sent: [], problems: [{ order: "(all)", error: e instanceof Error ? e.message : String(e), final: false }] };
+    });
+  }
+
+  const email = summaryEmail(result, emails);
   if (email) {
     await sendEmail({ to: notifyList(), ...email }).catch((e) => console.error("[complete-on-ship] team email failed", e));
   }
-  return { ok: true, shipped: shipped.size, ...result };
+  return { ok: true, shipped: shipped.size, ...result, emails };
 }
