@@ -154,8 +154,13 @@ describe("the allowlist changes nothing today", () => {
   // 219 -> 218 on 2026-10-13: the old Lat Pulldown Elite page (store id 404186,
   // SKU MSBMSE04, now the Assisted Chin Up & Dip) retired, on purpose: no old
   // WooCommerce addresses are kept alive (lib/woocommerce.ts RETIRED_STORE_PAGES).
-  it("serves the same 218 products the denylist did", async () => {
+  //
+  // 218 -> 213 on 2026-11-30: five more Elite (Selectorize) pages retired for the
+  // same reason (store ids 404245, 404198, 403730, 404148, 404194; their codes
+  // are now the AE-series Iso-Lateral Chest Press, Prone Leg Curl, Seated Leg
+  // Press, Hip Abductor & Adductor and Rear Kick).
+  it("serves the same 213 products the denylist did", async () => {
     const { allProducts } = await import("@/lib/catalogue");
-    expect(filterListable(allProducts()).length).toBe(218);
+    expect(filterListable(allProducts()).length).toBe(213);
   });
 });

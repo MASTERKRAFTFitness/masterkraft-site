@@ -192,7 +192,21 @@ type Retirable = {
 //    404186  /product/lat-pulldown-seated-row-machine-elite-selectorize, SKU
 //            MSBMSE04. MSBMSE04 is now the Assisted Chin Up & Dip; the lat
 //            pulldown is MSBMSE06/MSBMSE09, page /product/lat-pulldown-and-seated-row.
-export const RETIRED_STORE_PAGES: ReadonlySet<number> = new Set([404186]);
+//
+//    Five more "Elite (Selectorize)" pages whose codes the ERP now gives to
+//    AE-series machines (found 2026-11-30 when the new renders went up and the
+//    pages kept the old names and copy):
+//    404245  /product/multi-press-machine-elite-selectorize, SKU MSCSSE04, now
+//            the Iso-Lateral Chest Press.
+//    404198  /product/leg-extension-machine-elite-selectorize, SKU MSLBSE01, now
+//            the Prone Leg Curl.
+//    403730  /product/abductor-adductor-machine-elite-selectorize, SKU MSLBSE03,
+//            now the Seated Leg Press.
+//    404148  /product/hip-thrust-machine-elite-selectorize, SKU MSLBSE04, now
+//            the Hip Abductor & Adductor.
+//    404194  /product/leg-extension-leg-curl-machine-elite-selectorize, SKU
+//            MSLBSE05, now the Rear Kick.
+export const RETIRED_STORE_PAGES: ReadonlySet<number> = new Set([404186, 404245, 404198, 403730, 404148, 404194]);
 
 export function isObsolete(p: Retirable): boolean {
   return (
