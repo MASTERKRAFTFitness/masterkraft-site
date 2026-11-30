@@ -87,7 +87,7 @@ export default function FernwoodPakenhamCaseStudy() {
               <p className="text-ink">
                 Fernwood is one of Australia&apos;s largest women&apos;s fitness networks, and
                 Pakenham is a full-format club: a strength floor, a FIIT30 studio, lifting
-                platforms, and dedicated barre and reformer rooms.
+                platforms and a dedicated barre studio.
               </p>
               <p>
                 MasterKraft supplied the free weights, the lifting area, the conditioning kit
