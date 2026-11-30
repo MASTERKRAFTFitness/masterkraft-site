@@ -245,3 +245,20 @@ describe("summaryEmail", () => {
     expect(e.html).toContain("raise the invoice by hand");
   });
 });
+
+describe("summaryEmail with customer invoice emails", () => {
+  const none = { invoiced: [], alreadyInvoiced: [], problems: [], retrying: 0 };
+  it("tells accounts which invoices went to the customer", () => {
+    const e = summaryEmail(
+      { ...none, invoiced: [{ order: "SO-00000943", invoice: "INV-00000943", trigger: "easyship" }] },
+      { sent: [{ order: "SO-00000943", invoice: "INV-00000943", to: "laura@example.com" }], problems: [] }
+    )!;
+    expect(e.subject).toBe("Web order invoices: 1 raised, 1 emailed to customer");
+    expect(e.html).toContain("INV-00000943 (SO-00000943) to laura@example.com");
+  });
+  it("speaks up for an email problem even when nothing was raised", () => {
+    const e = summaryEmail(none, { sent: [], problems: [{ order: "SO-1", error: "no buyer email on the sales order", final: true }] })!;
+    expect(e.subject).toBe("Web order invoices: 0 raised, 1 need attention");
+    expect(e.html).toContain("please send it from Xero");
+  });
+});

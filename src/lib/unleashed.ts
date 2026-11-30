@@ -953,7 +953,100 @@ export async function getSalesOrder(orderNumber: string): Promise<SalesOrder | n
   };
 }
 
-export type OrderInvoice = { invoiceNumber: string; status: string | null; total: number | null };
+export type InvoiceLine = {
+  code: string | null;
+  description: string | null;
+  qty: number;
+  /** Ex GST, as Unleashed holds it. */
+  lineTotal: number;
+  lineTax: number;
+};
+
+export type InvoiceAddress = {
+  name: string | null;
+  street: string | null;
+  street2: string | null;
+  suburb: string | null;
+  region: string | null;
+  postcode: string | null;
+};
+
+export type OrderInvoice = {
+  invoiceNumber: string;
+  status: string | null;
+  total: number | null;
+  /** The detail a tax invoice needs. Optional so a bare status check stays cheap to fake in tests. */
+  invoiceDate?: string | null;
+  subTotal?: number | null;
+  taxTotal?: number | null;
+  lines?: InvoiceLine[];
+  billTo?: InvoiceAddress | null;
+};
+
+type RawInvoiceAddress = {
+  AddressName?: string | null;
+  StreetAddress?: string | null;
+  StreetAddress2?: string | null;
+  Suburb?: string | null;
+  City?: string | null;
+  Region?: string | null;
+  PostalCode?: string | null;
+};
+
+type RawInvoice = {
+  InvoiceNumber?: string;
+  OrderNumber?: string;
+  InvoiceStatus?: string;
+  InvoiceDate?: string;
+  SubTotal?: number | null;
+  TaxTotal?: number | null;
+  Total?: number | null;
+  PostalAddress?: RawInvoiceAddress | null;
+  InvoiceLines?: {
+    Product?: { ProductCode?: string | null; ProductDescription?: string | null } | null;
+    Comments?: string | null;
+    InvoiceQuantity?: number | null;
+    OrderQuantity?: number | null;
+    LineTotal?: number | null;
+    LineTax?: number | null;
+  }[];
+};
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+/** One Unleashed invoice, mapped. Exported for the tests. */
+export function mapInvoice(i: RawInvoice): OrderInvoice {
+  const a = i.PostalAddress;
+  return {
+    invoiceNumber: String(i.InvoiceNumber),
+    status: i.InvoiceStatus ?? null,
+    total: num(i.Total),
+    invoiceDate: parseUnleashedDate(i.InvoiceDate),
+    subTotal: num(i.SubTotal),
+    taxTotal: num(i.TaxTotal),
+    lines: (i.InvoiceLines ?? [])
+      .map((l) => ({
+        code: text(l.Product?.ProductCode),
+        description: text(l.Product?.ProductDescription) ?? text(l.Comments),
+        qty: num(l.InvoiceQuantity) ?? num(l.OrderQuantity) ?? 0,
+        lineTotal: num(l.LineTotal) ?? 0,
+        lineTax: num(l.LineTax) ?? 0,
+      }))
+      // A comment line carries no product and no money: it is not a supply.
+      .filter((l) => l.code || l.lineTotal || l.lineTax),
+    billTo: a
+      ? {
+          name: text(a.AddressName),
+          street: text(a.StreetAddress),
+          street2: text(a.StreetAddress2),
+          suburb: text(a.Suburb) ?? text(a.City),
+          region: text(a.Region),
+          postcode: text(a.PostalCode),
+        }
+      : null,
+  };
+}
 
 /**
  * The invoices Unleashed holds against one sales order.
@@ -977,16 +1070,10 @@ export async function getInvoicesForOrder(orderNumber: string): Promise<OrderInv
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Unleashed ${res.status} on Invoices/${wanted}`);
-  const data = (await res.json()) as {
-    Items?: { InvoiceNumber?: string; OrderNumber?: string; InvoiceStatus?: string; Total?: number | null }[];
-  };
+  const data = (await res.json()) as { Items?: RawInvoice[] };
   return (data.Items ?? [])
     .filter((i) => String(i.OrderNumber ?? "").trim() === wanted && i.InvoiceNumber)
-    .map((i) => ({
-      invoiceNumber: String(i.InvoiceNumber),
-      status: i.InvoiceStatus ?? null,
-      total: typeof i.Total === "number" ? i.Total : null,
-    }));
+    .map(mapInvoice);
 }
 
 /** The labelled Buyer/Email lines only, for the same reason as stripeRefOn. */
