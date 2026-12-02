@@ -530,27 +530,32 @@ export function oversizeSkus(items: FreightItem[]): string[] {
 // "provide multiple freight options at checkout for the customer to choose").
 // It was the cheapest plus one faster service (2026-08-20), and the checkout
 // only ever charged the cheapest. Now, walking the pool cheapest first, an
-// option is offered when it is the cheapest from its carrier, or quicker than
-// everything cheaper already on the list. A dearer service that is no quicker
-// is never offered: it would only be a worse deal. The list is capped at
-// MAX_FREIGHT_OPTIONS and always starts with the cheapest, which stays the
+// option is offered when it is quicker than everything cheaper already on the
+// list, so each step up in price buys a quicker delivery. A dearer option that
+// is known to be no quicker is never offered: it would only be a worse deal
+// (on the preview, UPS at $95 over 4 days sat under CouriersPlease at $38 over
+// 1-3). A carrier whose speed is unknown (AusPost's box sizes carry no transit
+// time) is offered once, at its cheapest, rather than guessed away. Capped at
+// MAX_FREIGHT_OPTIONS, always cheapest first, and the cheapest stays the
 // default when the customer chooses nothing.
 export const MAX_FREIGHT_OPTIONS = 4;
 export function selectOptions(options: FreightOption[]): FreightOption[] {
   if (options.length <= 1) return options;
-  const speed = (o: FreightOption) => o.daysTo ?? o.daysFrom ?? Number.MAX_SAFE_INTEGER;
-  const byPrice = [...options].sort((a, b) => a.price - b.price || speed(a) - speed(b));
+  const daysOf = (o: FreightOption) => o.daysTo ?? o.daysFrom;
+  const UNKNOWN = Number.MAX_SAFE_INTEGER;
+  const byPrice = [...options].sort((a, b) => a.price - b.price || (daysOf(a) ?? UNKNOWN) - (daysOf(b) ?? UNKNOWN));
   const picked: FreightOption[] = [];
   const carriers = new Set<string>();
-  let quickest = Number.MAX_SAFE_INTEGER;
+  let quickest = UNKNOWN;
   for (const o of byPrice) {
     if (picked.length >= MAX_FREIGHT_OPTIONS) break;
-    if (picked.some((p) => p.id === o.id)) continue;
-    const newCarrier = !carriers.has(o.carrier);
-    if (picked.length === 0 || newCarrier || speed(o) < quickest) {
+    const days = daysOf(o);
+    const quicker = days !== undefined && days < quickest;
+    const unknownNewCarrier = days === undefined && !carriers.has(o.carrier);
+    if (picked.length === 0 || quicker || unknownNewCarrier) {
       picked.push(o);
       carriers.add(o.carrier);
-      quickest = Math.min(quickest, speed(o));
+      if (days !== undefined) quickest = Math.min(quickest, days);
     }
   }
   return picked;
