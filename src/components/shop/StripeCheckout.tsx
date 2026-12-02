@@ -87,10 +87,13 @@ export function forgetCheckoutId() {
 // cart that changed gets the address back and a fresh quote, never the old
 // price. Either way payment-intent re-prices freight before anything is charged.
 const DETAILS_KEY = "mk-checkout-details";
+type FreightChoice = { id: string; carrier: string; service: string; price: number };
 type SavedQuote = {
   cartKey: string;
   freight: { service: string; carrier: string; price: number } | null;
   serviceId?: string;
+  /** The options the customer could choose between when this was quoted. */
+  options?: FreightChoice[];
   required: boolean;
   reason: string | null;
 };
@@ -176,6 +179,7 @@ export default function StripeCheckout({
   // freight is confirmed on quote - it is never, ever "free".
   const [freight, setFreight] = useState<{ service: string; carrier: string; price: number } | null>(null);
   const [freightServiceId, setFreightServiceId] = useState<string | undefined>(undefined);
+  const [freightOptions, setFreightOptions] = useState<FreightChoice[]>([]);
   const [freightRequired, setFreightRequired] = useState(false);
   // FREIGHT IS QUOTED IN ITS OWN STEP NOW (Michael, 2026-09-06). It used to be
   // quoted and charged behind one button, so the first time a customer saw the
@@ -379,9 +383,13 @@ export default function StripeCheckout({
     if (!fq) throw new Error("We couldn't calculate delivery just now. Please try again.");
     setFreightRequired(Boolean(fq.required));
     setFreightReason(fq.reason ?? null);
-    // The server returns the cheapest plus, where one exists, a faster service.
-    // Letting the customer switch between them needs a chooser that does not
-    // exist yet, so the cheapest is taken. See LAUNCH.md.
+    // The server returns a short list (lib/freight selectOptions), cheapest
+    // first, and `selected` is the one this customer chose, or the cheapest.
+    // The chooser under the address switches between them (2026-12-02).
+    const options: FreightChoice[] = Array.isArray(fq.options)
+      ? fq.options.map((o: FreightChoice) => ({ id: o.id, carrier: o.carrier, service: o.service, price: o.price }))
+      : [];
+    setFreightOptions(options);
     if (fq.selected?.id) setFreightServiceId(fq.selected.id);
     const priced = fq.selected
       ? { service: fq.selected.service, carrier: fq.selected.carrier, price: fq.selected.price }
@@ -392,6 +400,7 @@ export default function StripeCheckout({
       cartKey: JSON.stringify(refsFrom(items)),
       freight: priced,
       serviceId: fq.selected?.id ?? freightServiceId,
+      options,
       required: Boolean(fq.required),
       reason: fq.reason ?? null,
     });
@@ -472,6 +481,7 @@ export default function StripeCheckout({
       /* eslint-disable react-hooks/set-state-in-effect */
       setFreight(q.freight);
       setFreightServiceId(q.serviceId);
+      setFreightOptions(q.options ?? []);
       setFreightRequired(q.required);
       setFreightReason(q.reason);
       setQuoted(true);
@@ -605,7 +615,26 @@ export default function StripeCheckout({
     setFreight(null);
     setFreightReason(null);
     setFreightServiceId(undefined);
+    setFreightOptions([]);
     setServerTotal(null);
+  }
+
+  // The customer picks another freight option. Display only: the server prices
+  // the chosen id again when the payment is created (payment-intent/route.ts),
+  // so the browser never decides what is charged. Choosing does NOT clear the
+  // quote, because the address it was priced for has not changed.
+  function chooseFreight(o: FreightChoice) {
+    setFreightServiceId(o.id);
+    const priced = { service: o.service, carrier: o.carrier, price: o.price };
+    setFreight(priced);
+    saveDetails({
+      cartKey: JSON.stringify(refsFrom(items)),
+      freight: priced,
+      serviceId: o.id,
+      options: freightOptions,
+      required: freightRequired,
+      reason: freightReason,
+    });
   }
 
   return (
@@ -726,6 +755,39 @@ export default function StripeCheckout({
               </select>
               <input name="postcode" required aria-label="Postcode" placeholder="Postcode" className={fieldClass} />
             </div>
+            {/* FREIGHT CHOICE (2026-12-02). Shown once the address is priced
+                and there is more than one option. Its change events stop here,
+                because the form treats any change as a new address and would
+                throw the quote away. */}
+            {quoted && freight && freightOptions.length > 1 && (
+              <fieldset onChange={(e) => e.stopPropagation()} className="space-y-2">
+                <legend className="font-display uppercase tracking-wide text-sm mb-2">Choose your delivery</legend>
+                {freightOptions.map((o, i) => {
+                  const checked = (freightServiceId ?? freightOptions[0].id) === o.id;
+                  return (
+                    <label
+                      key={o.id}
+                      className={`flex items-center gap-3 border-2 px-4 py-3 cursor-pointer transition-colors ${
+                        checked ? "border-ink" : "border-line hover:border-ink"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="freight_option"
+                        checked={checked}
+                        onChange={() => chooseFreight(o)}
+                        className="h-4 w-4 flex-none accent-accent"
+                      />
+                      <span className="flex-1 text-sm text-ink">
+                        {[o.carrier, o.service].filter(Boolean).join(" ")}
+                        {i === 0 && <span className="ml-2 text-[11px] font-mono uppercase tracking-widest text-ash">Cheapest</span>}
+                      </span>
+                      <span className="font-mono text-sm">{aud.format(o.price)}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
             {(error || freightNotice) && (
               <p className="text-accent-600 text-sm">{error ?? freightNotice}</p>
             )}

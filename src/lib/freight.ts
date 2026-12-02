@@ -526,18 +526,34 @@ export function oversizeSkus(items: FreightItem[]): string[] {
     .map((i) => i.sku);
 }
 
-// The customer is shown the cheapest service and, if there is one, the fastest
-// service that beats it on delivery time. Michael's call 2026-08-20: enough
-// choice to sell an urgent order without turning the checkout into a rate table.
+// The customer picks their own freight from a short list (Michael, 2026-12-02:
+// "provide multiple freight options at checkout for the customer to choose").
+// It was the cheapest plus one faster service (2026-08-20), and the checkout
+// only ever charged the cheapest. Now, walking the pool cheapest first, an
+// option is offered when it is the cheapest from its carrier, or quicker than
+// everything cheaper already on the list. A dearer service that is no quicker
+// is never offered: it would only be a worse deal. The list is capped at
+// MAX_FREIGHT_OPTIONS and always starts with the cheapest, which stays the
+// default when the customer chooses nothing.
+export const MAX_FREIGHT_OPTIONS = 4;
 export function selectOptions(options: FreightOption[]): FreightOption[] {
   if (options.length <= 1) return options;
-  const byPrice = [...options].sort((a, b) => a.price - b.price);
-  const cheapest = byPrice[0];
   const speed = (o: FreightOption) => o.daysTo ?? o.daysFrom ?? Number.MAX_SAFE_INTEGER;
-  const faster = byPrice
-    .filter((o) => o.id !== cheapest.id && speed(o) < speed(cheapest))
-    .sort((a, b) => speed(a) - speed(b) || a.price - b.price)[0];
-  return faster ? [cheapest, faster] : [cheapest];
+  const byPrice = [...options].sort((a, b) => a.price - b.price || speed(a) - speed(b));
+  const picked: FreightOption[] = [];
+  const carriers = new Set<string>();
+  let quickest = Number.MAX_SAFE_INTEGER;
+  for (const o of byPrice) {
+    if (picked.length >= MAX_FREIGHT_OPTIONS) break;
+    if (picked.some((p) => p.id === o.id)) continue;
+    const newCarrier = !carriers.has(o.carrier);
+    if (picked.length === 0 || newCarrier || speed(o) < quickest) {
+      picked.push(o);
+      carriers.add(o.carrier);
+      quickest = Math.min(quickest, speed(o));
+    }
+  }
+  return picked;
 }
 
 // PAC's service list does not carry transit times, so indicative days come from

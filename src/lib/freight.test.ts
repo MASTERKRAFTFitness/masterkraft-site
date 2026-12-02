@@ -112,13 +112,30 @@ describe("what Australia Post will not carry", () => {
 });
 
 describe("which services the customer sees", () => {
-  it("shows the cheapest plus the fastest that beats it", () => {
+  it("shows the cheapest, then each service quicker than everything cheaper", () => {
     const picked = selectOptions([
       opt({ id: "std", price: 100, daysTo: 5 }),
       opt({ id: "exp", price: 180, daysTo: 1 }),
       opt({ id: "mid", price: 140, daysTo: 3 }),
     ]);
-    expect(picked.map((o) => o.id)).toEqual(["std", "exp"]);
+    expect(picked.map((o) => o.id)).toEqual(["std", "mid", "exp"]);
+  });
+
+  // Each carrier's cheapest is a real choice for the customer, even when it is
+  // no quicker (2026-12-02).
+  it("offers the cheapest service from each carrier", () => {
+    const picked = selectOptions([
+      opt({ id: "ap", carrier: "Australia Post", price: 42.65, daysTo: 6 }),
+      opt({ id: "cp", carrier: "CouriersPlease", price: 48, daysTo: 6 }),
+      opt({ id: "ap-dear", carrier: "Australia Post", price: 60, daysTo: 6 }),
+      opt({ id: "tnt", carrier: "TNT", price: 55, daysTo: 7 }),
+    ]);
+    expect(picked.map((o) => o.id)).toEqual(["ap", "cp", "tnt"]);
+  });
+
+  it("never offers more than four", () => {
+    const many = [1, 2, 3, 4, 5, 6].map((n) => opt({ id: `c${n}`, carrier: `Carrier ${n}`, price: 10 * n }));
+    expect(selectOptions(many).map((o) => o.id)).toEqual(["c1", "c2", "c3", "c4"]);
   });
 
   // Nothing is faster, so a second line would just be a more expensive way to
