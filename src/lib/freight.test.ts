@@ -14,6 +14,8 @@ import {
   pricesIncludeGst,
   quoteFreight,
   selectOptions,
+  stackIdentical,
+  cheaperPacking,
   type FreightItem,
   type FreightOption,
   type Parcel,
@@ -1282,5 +1284,57 @@ describe("a split cart, priced", () => {
       expect(q.options[0].id).not.toMatch(/^split:/);
       expect(q.options[0].price).toBe(50);
     }
+  });
+});
+
+describe("stackIdentical", () => {
+  const plate: Parcel = { weight: 2, length: 17, width: 17, height: 3.2 };
+
+  it("puts four 1.5kg plates (SO-00000949) in one box", () => {
+    expect(stackIdentical([plate, plate, plate, plate])).toEqual([
+      { weight: 8, length: 17, width: 17, height: 12.8 },
+    ]);
+  });
+
+  it("leaves a single carton and different cartons alone", () => {
+    const other: Parcel = { weight: 5, length: 40, width: 30, height: 20 };
+    expect(stackIdentical([plate, other])).toEqual([plate, other]);
+  });
+
+  it("stays inside AusPost's 22kg limit and fills boxes evenly", () => {
+    const heavy: Parcel = { weight: 5, length: 20, width: 20, height: 5 };
+    const out = stackIdentical(Array(5).fill(heavy));
+    // 4 a box by weight, 5 units: 3 + 2.
+    expect(out.map((p) => p.weight)).toEqual([15, 10]);
+    expect(out.every((p) => p.weight <= 22)).toBe(true);
+  });
+
+  it("does not stack a carton too big to share a box", () => {
+    const bar: Parcel = { weight: 12, length: 120, width: 10, height: 10 };
+    expect(stackIdentical([bar, bar])).toHaveLength(2);
+  });
+});
+
+describe("cheaperPacking", () => {
+  const opt = (code: string, service: string, price: number): FreightOption => ({
+    id: `auspost:${code}`, carrier: "Australia Post", service, serviceLevel: "standard", price,
+  });
+
+  it("takes the cheaper packing per service and says when it is packed together", () => {
+    const loose = [opt("XS", "Extra small", 42.65), opt("REG", "Parcel Post", 84.6), opt("EXP", "Express Post", 103.5)];
+    const together = [opt("REG", "Parcel Post", 31.35), opt("EXP", "Express Post", 58.1)];
+    const out = cheaperPacking(loose, together) as FreightOption[];
+    expect(out.map((o) => [o.id, o.service, o.price])).toEqual([
+      ["auspost:XS", "Extra small", 42.65],
+      ["auspost:REG", "Parcel Post (packed together)", 31.35],
+      ["auspost:EXP", "Express Post (packed together)", 58.1],
+    ]);
+    expect(selectOptions(out)[0].id).toBe("auspost:REG");
+  });
+
+  it("falls back to whichever packing answered", () => {
+    const loose = [opt("REG", "Parcel Post", 20)];
+    expect(cheaperPacking(loose, { error: "x" })).toEqual(loose);
+    expect((cheaperPacking({ error: "x" }, loose) as FreightOption[])[0].service).toBe("Parcel Post (packed together)");
   });
 });
