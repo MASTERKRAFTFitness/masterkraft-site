@@ -526,18 +526,39 @@ export function oversizeSkus(items: FreightItem[]): string[] {
     .map((i) => i.sku);
 }
 
-// The customer is shown the cheapest service and, if there is one, the fastest
-// service that beats it on delivery time. Michael's call 2026-08-20: enough
-// choice to sell an urgent order without turning the checkout into a rate table.
+// The customer picks their own freight from a short list (Michael, 2026-12-02:
+// "provide multiple freight options at checkout for the customer to choose").
+// It was the cheapest plus one faster service (2026-08-20), and the checkout
+// only ever charged the cheapest. Now, walking the pool cheapest first, an
+// option is offered when it is quicker than everything cheaper already on the
+// list, so each step up in price buys a quicker delivery. A dearer option that
+// is known to be no quicker is never offered: it would only be a worse deal
+// (on the preview, UPS at $95 over 4 days sat under CouriersPlease at $38 over
+// 1-3). A carrier whose speed is unknown (AusPost's box sizes carry no transit
+// time) is offered once, at its cheapest, rather than guessed away. Capped at
+// MAX_FREIGHT_OPTIONS, always cheapest first, and the cheapest stays the
+// default when the customer chooses nothing.
+export const MAX_FREIGHT_OPTIONS = 4;
 export function selectOptions(options: FreightOption[]): FreightOption[] {
   if (options.length <= 1) return options;
-  const byPrice = [...options].sort((a, b) => a.price - b.price);
-  const cheapest = byPrice[0];
-  const speed = (o: FreightOption) => o.daysTo ?? o.daysFrom ?? Number.MAX_SAFE_INTEGER;
-  const faster = byPrice
-    .filter((o) => o.id !== cheapest.id && speed(o) < speed(cheapest))
-    .sort((a, b) => speed(a) - speed(b) || a.price - b.price)[0];
-  return faster ? [cheapest, faster] : [cheapest];
+  const daysOf = (o: FreightOption) => o.daysTo ?? o.daysFrom;
+  const UNKNOWN = Number.MAX_SAFE_INTEGER;
+  const byPrice = [...options].sort((a, b) => a.price - b.price || (daysOf(a) ?? UNKNOWN) - (daysOf(b) ?? UNKNOWN));
+  const picked: FreightOption[] = [];
+  const carriers = new Set<string>();
+  let quickest = UNKNOWN;
+  for (const o of byPrice) {
+    if (picked.length >= MAX_FREIGHT_OPTIONS) break;
+    const days = daysOf(o);
+    const quicker = days !== undefined && days < quickest;
+    const unknownNewCarrier = days === undefined && !carriers.has(o.carrier);
+    if (picked.length === 0 || quicker || unknownNewCarrier) {
+      picked.push(o);
+      carriers.add(o.carrier);
+      if (days !== undefined) quickest = Math.min(quickest, days);
+    }
+  }
+  return picked;
 }
 
 // PAC's service list does not carry transit times, so indicative days come from

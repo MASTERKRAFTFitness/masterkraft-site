@@ -112,13 +112,46 @@ describe("what Australia Post will not carry", () => {
 });
 
 describe("which services the customer sees", () => {
-  it("shows the cheapest plus the fastest that beats it", () => {
+  it("shows the cheapest, then each service quicker than everything cheaper", () => {
     const picked = selectOptions([
       opt({ id: "std", price: 100, daysTo: 5 }),
       opt({ id: "exp", price: 180, daysTo: 1 }),
       opt({ id: "mid", price: 140, daysTo: 3 }),
     ]);
-    expect(picked.map((o) => o.id)).toEqual(["std", "exp"]);
+    expect(picked.map((o) => o.id)).toEqual(["std", "mid", "exp"]);
+  });
+
+  // Real quotes from the preview, 2 Dec: 4 x 1.5kg plates to Dural and a 5kg
+  // plate to Townsville. A dearer carrier that is no quicker is left off.
+  it("drops a dearer option that is no quicker, whatever the carrier", () => {
+    const dural = selectOptions([
+      opt({ id: "cp", carrier: "CouriersPlease", price: 38.41, daysFrom: 1, daysTo: 3 }),
+      opt({ id: "ap", carrier: "Australia Post", price: 46.92 }),
+      opt({ id: "ups", carrier: "UPS", price: 95.12, daysFrom: 4, daysTo: 4 }),
+    ]);
+    expect(dural.map((o) => o.id)).toEqual(["cp", "ap"]);
+    const townsville = selectOptions([
+      opt({ id: "ap", price: 35.02, daysFrom: 2, daysTo: 6 }),
+      opt({ id: "tnt", carrier: "TNT", price: 49.85, daysFrom: 1, daysTo: 3 }),
+      opt({ id: "aramex", carrier: "Aramex", price: 66.15, daysFrom: 2, daysTo: 5 }),
+      opt({ id: "allied", carrier: "Allied Express", price: 81.07, daysFrom: 3, daysTo: 7 }),
+    ]);
+    expect(townsville.map((o) => o.id)).toEqual(["ap", "tnt"]);
+  });
+
+  it("offers each step up in speed, up to four", () => {
+    const perth = selectOptions([
+      opt({ id: "cp", carrier: "CouriersPlease", price: 116.61, daysTo: 7 }),
+      opt({ id: "parcel", price: 125.24, daysTo: 6 }),
+      opt({ id: "express", price: 284.85, daysTo: 3 }),
+      opt({ id: "ups", carrier: "UPS", price: 342.16, daysTo: 1 }),
+    ]);
+    expect(perth.map((o) => o.id)).toEqual(["cp", "parcel", "express", "ups"]);
+  });
+
+  it("never offers more than four", () => {
+    const many = [1, 2, 3, 4, 5, 6].map((n) => opt({ id: `c${n}`, price: 10 * n, daysTo: 10 - n }));
+    expect(selectOptions(many).map((o) => o.id)).toEqual(["c1", "c2", "c3", "c4"]);
   });
 
   // Nothing is faster, so a second line would just be a more expensive way to
