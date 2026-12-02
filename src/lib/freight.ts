@@ -512,6 +512,56 @@ export function isOversize(p: Parcel): boolean {
   );
 }
 
+/**
+ * Identical cartons stacked into shared boxes, for Australia Post only.
+ *
+ * WHY: every unit is its own carton, so four 1.5kg plates were priced as four
+ * AusPost parcels at $10.20 each when one 8kg box of all four was $30.00
+ * (SO-00000949, Michael 2026-12-02). Units of the same product are stacked on
+ * their thinnest side, as many to a box as AusPost's weight, length and volume
+ * limits allow, and the boxes are filled evenly. A carton that cannot share a
+ * box (or has no twin in the cart) is left as it is.
+ *
+ * quoteAusPost prices both this and the loose cartons and offers whichever is
+ * cheaper per service, so stacking can only ever lower a quote.
+ */
+export function stackIdentical(parcels: Parcel[]): Parcel[] {
+  const groups = new Map<string, { parcel: Parcel; count: number }>();
+  for (const p of parcels) {
+    const key = `${p.weight}|${p.length}|${p.width}|${p.height}`;
+    const g = groups.get(key);
+    if (g) g.count++;
+    else groups.set(key, { parcel: p, count: 1 });
+  }
+  const out: Parcel[] = [];
+  for (const { parcel, count } of groups.values()) {
+    const [thin, mid, long] = [parcel.length, parcel.width, parcel.height].sort((a, b) => a - b);
+    const footprintM3 = (mid * long) / 1e6;
+    const perBox = Math.min(
+      parcel.weight > 0 ? Math.floor(MAX_PARCEL_WEIGHT_KG / parcel.weight) : count,
+      thin > 0 ? Math.floor(MAX_PARCEL_DIMENSION_CM / thin) : 1,
+      thin > 0 && footprintM3 > 0 ? Math.floor(MAX_PARCEL_VOLUME_M3 / (footprintM3 * thin)) : 1,
+      count
+    );
+    if (count < 2 || perBox < 2 || isOversize(parcel)) {
+      for (let i = 0; i < count; i++) out.push({ ...parcel });
+      continue;
+    }
+    const boxes = Math.ceil(count / perBox);
+    for (let b = 0; b < boxes; b++) {
+      // Even fill: 5 units at 4 a box is 3 + 2, not 4 + 1.
+      const n = Math.floor(count / boxes) + (b < count % boxes ? 1 : 0);
+      out.push({
+        weight: Math.round(parcel.weight * n * 1000) / 1000,
+        length: long,
+        width: mid,
+        height: Math.round(thin * n * 10) / 10,
+      });
+    }
+  }
+  return out;
+}
+
 /** SKUs in this cart that are pallet freight rather than parcels. */
 export function oversizeSkus(items: FreightItem[]): string[] {
   return items
@@ -654,7 +704,7 @@ async function quoteParcel(
  * consignment has to ship somehow and a service one carton cannot use is not a
  * service we can sell.
  */
-async function quoteAusPost(
+async function quoteAusPostPacking(
   parcels: Parcel[],
   collection: FreightAddress,
   delivery: FreightAddress,
@@ -717,6 +767,46 @@ async function quoteAusPost(
       daysTo: TRANSIT_DAYS[code]?.to,
     }))
     .filter((o) => o.price > 0);
+}
+
+/**
+ * Australia Post for the cart, packed loose (one carton per unit) and with
+ * identical units stacked into shared boxes (see stackIdentical). Each service
+ * is offered at whichever packing is cheaper; a service won by the stacked
+ * packing says "packed together", which is also what tells the warehouse to
+ * put those units in one box. The id stays `auspost:<code>`, so the payment
+ * re-quote lands on the same option and the same price.
+ */
+async function quoteAusPost(
+  parcels: Parcel[],
+  collection: FreightAddress,
+  delivery: FreightAddress,
+  apiKey: string
+): Promise<FreightOption[] | { error: string }> {
+  const stacked = stackIdentical(parcels);
+  if (stacked.length >= parcels.length) return quoteAusPostPacking(parcels, collection, delivery, apiKey);
+  const [loose, together] = await Promise.all([
+    quoteAusPostPacking(parcels, collection, delivery, apiKey),
+    quoteAusPostPacking(stacked, collection, delivery, apiKey),
+  ]);
+  return cheaperPacking(loose, together);
+}
+
+/** Per service, the cheaper of the loose and stacked AusPost quotes. */
+export function cheaperPacking(
+  loose: FreightOption[] | { error: string },
+  together: FreightOption[] | { error: string }
+): FreightOption[] | { error: string } {
+  if ("error" in together) return loose;
+  const tag = (o: FreightOption): FreightOption => ({ ...o, service: `${o.service} (packed together)` });
+  if ("error" in loose) return together.map(tag);
+  const byId = new Map<string, FreightOption>();
+  for (const o of loose) byId.set(o.id, o);
+  for (const o of together) {
+    const l = byId.get(o.id);
+    if (!l || o.price < l.price) byId.set(o.id, tag(o));
+  }
+  return [...byId.values()];
 }
 
 type EasyshipRate = {
