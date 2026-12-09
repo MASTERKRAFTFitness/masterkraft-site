@@ -39,6 +39,7 @@ const staticPaths = [
   "/wholesale-store",
   "/recovery-roller",
   "/indie-iron",
+  "/showroom",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
