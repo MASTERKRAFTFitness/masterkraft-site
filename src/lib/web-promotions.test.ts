@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFreightAllowance, freightAllowance, webPrice } from "./web-promotions";
+import { applyFreightAllowance, freightAllowance, freightAllowanceFor, webPrice } from "./web-promotions";
 
 describe("webPrice", () => {
   it("prices the SkiErg at $1,899 whatever the ERP says", () => {
@@ -41,5 +41,14 @@ describe("applyFreightAllowance", () => {
 
   it("returns the options untouched with no allowance", () => {
     expect(applyFreightAllowance(options, 0)).toBe(options);
+  });
+});
+
+describe("freightAllowanceFor", () => {
+  it("is $200 for the SkiErg under either code, nothing otherwise", () => {
+    expect(freightAllowanceFor("SCSTAR03")).toBe(200);
+    expect(freightAllowanceFor("c2skierg")).toBe(200);
+    expect(freightAllowanceFor("SCRWAR04")).toBe(0);
+    expect(freightAllowanceFor(undefined)).toBe(0);
   });
 });
