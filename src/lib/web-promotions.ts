@@ -38,6 +38,11 @@ export function webPrice(code: string | undefined, erpIncGst: number): number {
   return override && override > 0 ? override : erpIncGst;
 }
 
+/** The freight discount one unit of a code earns, for the product page. 0 = none. */
+export function freightAllowanceFor(code: string | undefined): number {
+  return code ? FREIGHT_ALLOWANCES[code.trim().toUpperCase()] ?? 0 : 0;
+}
+
 /** The freight discount a cart earns, in dollars inc GST. */
 export function freightAllowance(items: { sku: string; quantity: number }[]): number {
   let total = 0;

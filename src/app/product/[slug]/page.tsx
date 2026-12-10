@@ -43,6 +43,7 @@ import { offerAvailability, productGroupSchema } from "@/lib/product-schema";
 import { merchantReturnPolicy } from "@/lib/return-policy";
 import { stockLabel } from "@/lib/stock-label";
 import { FINANCE_DEPOSIT_SHARE, financeSplit } from "@/lib/grenke-finance";
+import { freightAllowanceFor } from "@/lib/web-promotions";
 
 // ISR: cache the rendered product page and refresh in the background every 10 min.
 export const revalidate = 600;
@@ -335,6 +336,9 @@ export default async function ProductPage({
   );
 
   // Business lease finance on a single item of $5,000 inc GST or more (grenke-finance.ts).
+  // A website freight discount on this product (lib/web-promotions). "Up to"
+  // because freight under the allowance comes off in full, not as a refund.
+  const freightOff = freightAllowanceFor(product.sku);
   const financeFrom = !usesVariants && !isCustomTurf && enriched.priceValue > 0 ? financeSplit(enriched.priceValue) : null;
   const validUntil = priceValidUntil();
   // Read by Merchant Center's store quality score, and checked by Google
@@ -508,6 +512,11 @@ export default async function ProductPage({
                   {availability.text}{" "}
                   · Prices inc. GST
                 </p>
+                {freightOff > 0 && (
+                  <p className="mt-3 text-sm font-semibold text-ink">
+                    Up to {formatPrice(freightOff).replace(/\.00$/, "")} off freight on this item
+                  </p>
+                )}
                 {/* GRENKE, shown before the cart (Michael, 2026-11-25): on
                     anything of $5,000 inc GST or more, the weekly lease on the 80%
                     left after the checkout deposit. Same maths as checkout. */}
