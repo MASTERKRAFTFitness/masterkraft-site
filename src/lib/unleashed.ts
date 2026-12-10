@@ -17,6 +17,7 @@ import { skuAliases } from "@/lib/unleashed-aliases";
 import { getRange } from "@/lib/ranges";
 import { isQuoteOnlyCode } from "@/lib/custom-turf";
 import erpImageOverrides from "@/lib/erp-image-overrides.json";
+import { webPrice } from "@/lib/web-promotions";
 import { adminDb } from "@/lib/admin-db";
 import { ERP_MIRROR_TAG } from "@/lib/erp-mirror-tag";
 
@@ -175,7 +176,7 @@ async function buildMap(): Promise<UnleashedMap> {
         p.Images?.[0]?.Url ??
         p.ImageUrl;
       map[code] = {
-        price: price > 0 ? Math.round(price * GST * 100) / 100 : 0,
+        price: webPrice(code, price > 0 ? Math.round(price * GST * 100) / 100 : 0),
         stock: 0,
         name: p.ProductDescription?.trim() || undefined,
         image: image || undefined,
@@ -454,7 +455,7 @@ export async function buildMapFromMirror(): Promise<UnleashedMap | null> {
         // Identical to buildMap, deliberately: ex-GST in the table, inc-GST in
         // the map, rounded the same way, and 0 stays 0 rather than becoming 0.00
         // of nothing.
-        price: price > 0 ? Math.round(price * GST * 100) / 100 : 0,
+        price: webPrice(code, price > 0 ? Math.round(price * GST * 100) / 100 : 0),
         stock: n(r.stock) ?? 0,
         // As buildMap: CHINA WHS available, left out when zero.
         stockChina: n(r.stock_by_warehouse?.[CHINA_WAREHOUSE]?.available ?? null) || undefined,
@@ -1234,7 +1235,7 @@ export async function getLiveEntries(skus: string[]): Promise<Record<string, Liv
         return [
           code,
           {
-            price: raw > 0 ? Math.round(raw * GST * 100) / 100 : 0,
+            price: webPrice(target, raw > 0 ? Math.round(raw * GST * 100) / 100 : 0),
             stock: Number(stock[0]?.AvailableQty ?? stock[0]?.QtyOnHand ?? 0),
             stockChina: Number(china[0]?.AvailableQty ?? china[0]?.QtyOnHand ?? 0),
             live: true,
