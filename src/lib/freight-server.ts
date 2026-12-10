@@ -16,6 +16,7 @@ import {
   type FreightItem,
   type FreightOption,
 } from "@/lib/freight";
+import { applyFreightAllowance, freightAllowance } from "@/lib/web-promotions";
 
 export type DeliveryInput = {
   city?: string;
@@ -253,7 +254,9 @@ export async function quoteFreightForRefs(
   if (!quote.ok) {
     return { required: true, selected: null, options: [], reason: quote.reason, missing: quote.missing, ms };
   }
-  const selected =
-    quote.options.find((o) => o.id === chosenServiceId) ?? quote.options[0] ?? null;
-  return { required: true, selected, options: quote.options, ms };
+  // Website freight discounts (lib/web-promotions), taken off every option here
+  // so the quote the customer sees and the amount the card is charged agree.
+  const options = applyFreightAllowance(quote.options, freightAllowance(items));
+  const selected = options.find((o) => o.id === chosenServiceId) ?? options[0] ?? null;
+  return { required: true, selected, options, ms };
 }
