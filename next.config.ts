@@ -86,6 +86,15 @@ const nextConfig: NextConfig = {
       { source: "/equipment", destination: "/all-equipment", permanent: true },
       { source: "/home", destination: "/", permanent: true },
 
+      // A BACKLINK INTO A 404, found 2026-12-11 in the Rankability backlink
+      // profile. One outside site links to /ausactive/ with the anchor "FitPass
+      // Pricing", and the page no longer exists anywhere in this repo. /fitpass
+      // is the page that anchor describes, so the link's value lands there
+      // instead of on a 404. (/912XTRA.htm also 404s but is deliberately NOT
+      // redirected: it was a 1999 Rotax aircraft-engine page from a previous
+      // owner of the domain, and an unrelated redirect passes nothing.)
+      { source: "/ausactive", destination: "/fitpass", permanent: true },
+
       // FOUND BY THE 404 LOG, 2026-09-06 — the first thing it caught within
       // minutes of going live. Both are WordPress-era URLs that the outside
       // world still asks for: `/about` is the page every site is assumed to
