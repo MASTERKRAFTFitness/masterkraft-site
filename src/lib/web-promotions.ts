@@ -19,11 +19,12 @@
 /**
  * The SkiErg is the cheapest in Australia at $1,650, tied with Rogue, Alphafit
  * and Iron Edge; the next up is Kinta at $1,950. Priced at $1,899 with $200 off
- * its freight instead (Michael, 2026-12-10).
+ * its freight instead (Michael, 2026-12-10). Dropped to $1,699, keeping the
+ * $200 freight allowance (Michael, 2026-12-11).
  */
 export const WEB_PRICE_OVERRIDES: Readonly<Record<string, number>> = {
-  C2SKIERG: 1899, // Concept2 SkiErg PM5 - the Unleashed code
-  SCSTAR03: 1899, // the same SkiErg under its old website code
+  C2SKIERG: 1699, // Concept2 SkiErg PM5 - the Unleashed code
+  SCSTAR03: 1699, // the same SkiErg under its old website code
 };
 
 /** Taken off the freight for each unit in the cart. Freight never goes below $0. */
