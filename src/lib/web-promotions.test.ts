@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { applyFreightAllowance, freightAllowance, freightAllowanceFor, webPrice } from "./web-promotions";
 
 describe("webPrice", () => {
-  it("prices the SkiErg at $1,899 whatever the ERP says", () => {
-    expect(webPrice("SCSTAR03", 1650)).toBe(1899);
-    expect(webPrice(" scstar03 ", 1650)).toBe(1899);
-    expect(webPrice("C2SKIERG", 1650)).toBe(1899);
+  it("prices the SkiErg at $1,699 whatever the ERP says", () => {
+    expect(webPrice("SCSTAR03", 1650)).toBe(1699);
+    expect(webPrice(" scstar03 ", 1650)).toBe(1699);
+    expect(webPrice("C2SKIERG", 1650)).toBe(1699);
   });
 
   it("leaves every other code at the ERP price", () => {
