@@ -1,0 +1,7 @@
+# The price snapshot and built output hold trade (T6) prices, and the source
+# PDF carries Steve's mobile. The repo is public, so keep them local.
+# src/ comes from Dropbox (see build.py); prices.json from ../gym-one-pagers/prices.mjs.
+prices.json
+*.pdf
+preview*.png
+src/
