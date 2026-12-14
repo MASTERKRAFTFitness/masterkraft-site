@@ -1,6 +1,7 @@
 // Unleashed ERP integration — the source of truth for correct pricing + stock.
 // Auth: HMAC-SHA256 over the query string, keyed by the API key.
 // Pagination is PATH-based: /Products/{page}?pageSize=200 (a ?page= param is ignored).
+import { withSiteDelisted } from "@/lib/site-delisted";
 import crypto from "crypto";
 import { unstable_cache } from "next/cache";
 import type { Gallery } from "@/lib/product-gallery";
@@ -496,11 +497,11 @@ const cachedMirrorMap = unstable_cache(buildMapFromMirror, ["erp-mirror-map-v2"]
 export async function getUnleashedMap(): Promise<UnleashedMap> {
   if (mirrorEnabled()) {
     const mirrored = await cachedMirrorMap();
-    if (mirrored) return mirrored;
+    if (mirrored) return withSiteDelisted(mirrored);
     // Falling through is the designed behaviour, not an error path.
   }
   try {
-    return await cachedBuildMap();
+    return withSiteDelisted(await cachedBuildMap());
   } catch (e) {
     console.error("[unleashed] map build failed", e);
     return {};
@@ -521,7 +522,7 @@ export async function getUnleashedMap(): Promise<UnleashedMap> {
  */
 export async function getUnleashedMapLive(): Promise<UnleashedMap> {
   try {
-    return await cachedBuildMap();
+    return withSiteDelisted(await cachedBuildMap());
   } catch (e) {
     console.error("[unleashed] live map build failed", e);
     return {};
