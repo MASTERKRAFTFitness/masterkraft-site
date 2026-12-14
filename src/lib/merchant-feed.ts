@@ -397,6 +397,17 @@ export type BuildOptions = {
  * freight. Everything else is eligible to be LISTED, which costs nothing, and
  * not yet cleared to be BID ON, which does.
  */
+/**
+ * Sizes that must have a photo of their OWN to be listed. Without one they would
+ * borrow the range's photo, and for these the range's photo is wrong.
+ *
+ * The 1.25kg and 2.5kg "(3 Grip)" / "(4 Grip)" plates are solid: grips start at
+ * 5kg (Michael, 14 Dec 2026). Their gripped photos were removed, so the range
+ * photo they would fall back to is a gripped 5kg plate. Each comes back by itself
+ * once a real photo of it is attached in Unleashed.
+ */
+export const NEEDS_OWN_PHOTO = new Set(["MWWPOPR01", "MWWPOPR02", "MWWPOU02", "MWWPOU08", "MWWPOU11"]);
+
 const FREIGHT_VERIFIED_LABEL = "freight-verified";
 const UNVERIFIED_LABEL = "unverified";
 /**
@@ -461,6 +472,10 @@ export function buildFeed(
       }
       if (!entry.image && !unit.image) {
         rejected.push({ code, unit: unit.slug, reason: "no image" });
+        return;
+      }
+      if (!entry.image && NEEDS_OWN_PHOTO.has(code.toUpperCase())) {
+        rejected.push({ code, unit: unit.slug, reason: "needs its own photo" });
         return;
       }
       items.push(itemFor(unit, code, unit.sizes[i], entry, isVerified, opts.content, opts.promotion, opts.now ?? new Date()));

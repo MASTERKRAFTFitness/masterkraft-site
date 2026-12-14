@@ -61,6 +61,20 @@ const map = (over: Record<string, unknown> = {}): UnleashedMap =>
   }) as unknown as UnleashedMap;
 
 describe("building the feed", () => {
+  // A solid 1.25kg plate must not be advertised with the range's gripped 5kg photo.
+  it("leaves out a size that needs its own photo until it has one", () => {
+    const plates = (image?: string) =>
+      map({
+        MWWPOU08: entry("Olympic Urethane Weight Plates (4 Grip) - 1.25kg", { image }),
+        MWWPOU14: entry("Olympic Urethane Weight Plates (4 Grip) - 5kg"),
+      });
+    const without = buildFeed(plates(undefined));
+    expect(without.items.map((i) => i.id)).toContain("MWWPOU14");
+    expect(without.items.map((i) => i.id)).not.toContain("MWWPOU08");
+    expect(without.rejected).toContainEqual(expect.objectContaining({ code: "MWWPOU08", reason: "needs its own photo" }));
+    expect(buildFeed(plates("https://cdn.example/solid.jpg")).items.map((i) => i.id)).toContain("MWWPOU08");
+  });
+
   it("publishes one item per ERP code, not one per page", () => {
     const { items } = buildFeed(map());
     expect(items.map((i) => i.id)).toEqual(["MBSARO01", "MWWPCP01", "MWWPCP02"]);
