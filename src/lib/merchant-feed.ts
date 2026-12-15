@@ -503,8 +503,30 @@ function tag(name: string, value: string | number | undefined): string {
   return `    <${name}>${xmlEscape(String(value))}</${name}>`;
 }
 
-/** RSS 2.0 with Google's namespace — the format Merchant Center fetches. */
-export function feedToXml(items: FeedItem[], now = new Date()): string {
+/**
+ * Which platform reads the XML. Meta's Commerce Manager fetches the same file
+ * format as Merchant Center (it is set up as a "Google Merchant Center" feed),
+ * but rejects one value Google needs: `backorder` is not in Meta's
+ * availability list, so every made-to-order code arrived as "out of stock"
+ * and could not be tagged on Instagram. Meta's word for "can be ordered,
+ * ships later" is `available for order`.
+ */
+export type FeedChannel = "google" | "meta";
+
+export function channelAvailability(
+  availability: FeedItem["availability"],
+  channel: FeedChannel,
+): string {
+  if (channel === "meta") return availability === "backorder" ? "available for order" : "in stock";
+  return availability;
+}
+
+/** RSS 2.0 with Google's namespace — the format Merchant Center (and Meta) fetches. */
+export function feedToXml(
+  items: FeedItem[],
+  now = new Date(),
+  channel: FeedChannel = "google",
+): string {
   const entries = items
     .map((it) =>
       [
@@ -514,7 +536,7 @@ export function feedToXml(items: FeedItem[], now = new Date()): string {
         tag("g:description", it.description),
         tag("g:link", it.link),
         tag("g:image_link", it.imageLink),
-        tag("g:availability", it.availability),
+        tag("g:availability", channelAvailability(it.availability, channel)),
         tag("g:availability_date", it.availabilityDate),
         tag("g:condition", it.condition),
         tag("g:price", it.price),

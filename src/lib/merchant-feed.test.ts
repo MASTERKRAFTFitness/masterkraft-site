@@ -33,7 +33,7 @@ vi.mock("@/lib/merchant-feed-allowlist", () => ({
   FREIGHT_VERIFIED_SLUGS: new Set(["change-plates", "speed-rope", "gone-cold", "coloured-bumper-plates"]),
 }));
 
-const { buildFeed, feedToXml, feedTitle, feedPrice, priceBand, withoutSizeSuffix } = await import("@/lib/merchant-feed");
+const { buildFeed, feedToXml, channelAvailability, feedTitle, feedPrice, priceBand, withoutSizeSuffix } = await import("@/lib/merchant-feed");
 
 const measured = { widthCm: 30, depthCm: 30, heightCm: 12, weightKg: 8 };
 
@@ -398,5 +398,30 @@ describe("promotion label", () => {
     const xml = feedToXml(items);
     expect(xml).toContain("<g:custom_label_4>ads-vic</g:custom_label_4>");
     expect(xml.match(/custom_label_4/g)).toHaveLength(2);
+  });
+});
+
+// Meta's Commerce Manager reads the same file but has no "backorder": it shows
+// those codes as out of stock and they cannot be tagged on Instagram.
+describe("meta channel", () => {
+  it("maps Google availability to Meta's words", () => {
+    expect(channelAvailability("backorder", "meta")).toBe("available for order");
+    expect(channelAvailability("in_stock", "meta")).toBe("in stock");
+    expect(channelAvailability("backorder", "google")).toBe("backorder");
+  });
+
+  it("writes no backorder into the Meta XML and leaves Google's alone", () => {
+    const items = buildFeed(
+      map({ MWWPCP02: entry("Change Plates - 1kg", { stock: 0, stockChina: 40 }) }),
+    ).items;
+    expect(feedToXml(items)).toContain("<g:availability>backorder</g:availability>");
+    expect(feedToXml(items, new Date(), "meta")).toContain(
+      "<g:availability>available for order</g:availability>",
+    );
+    const meta = feedToXml(items, new Date(), "meta");
+    expect(meta).not.toContain("<g:availability>backorder</g:availability>");
+    expect(meta).not.toContain("<g:availability>in_stock</g:availability>");
+    const google = feedToXml(items);
+    expect(google).not.toContain("available for order");
   });
 });
