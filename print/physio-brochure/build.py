@@ -81,6 +81,19 @@ def wipe(page, *rects):
     page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE)
 
 
+def roller_photo():
+    """The site photo, cropped to the roller, its grey backdrop lifted to white."""
+    import io
+    from PIL import Image
+    im = Image.open(HERE.parents[1] / "public" / "product-images" / "MBCTACC01-1.jpg").convert("RGB")
+    im = im.crop((110, 300, 900, 790))
+    bg = im.getpixel((5, 5))
+    im = Image.merge("RGB", [ch.point(lambda v, b=b: min(255, round(v * 255 / b))) for ch, b in zip(im.split(), bg)])
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=92)
+    return fitz.Pixmap(buf.getvalue())
+
+
 def price(page, x_right, y, label):
     text(page, x_right, y, label, "Bold", 8.6, INK, align="right")
 
@@ -101,6 +114,24 @@ def main():
     wipe(p, (275, 94, 330, 104.5))
     text(p, 276.0, CODE_Y, "MSLBSE11", "Bold", 7.4, RED, spacing=2.2)
     price(p, 552, CODE_Y + 0.6, f"{money(t6('MSLBSE11'))} inc GST")
+    # Utility Roller in the empty space under the leg extension copy
+    # (Michael, 2026-12-15: "can we also add the Utility Roller").
+    img = roller_photo()
+    tile = fitz.Rect(276, 288, 386, 372)
+    p.draw_rect(tile, color=(.9, .9, .91), fill=None, width=0.6, radius=0.03)
+    p.insert_image(tile + (3, 3, -3, -3), pixmap=img, keep_proportion=True)
+    x, r = 396, 552
+    text(p, x, 296, "MBCTACC01", "Bold", 7.2, RED, spacing=2.1)
+    price(p, r, 296.6, f"{money(t6('MBCTACC01'))} inc GST")
+    text(p, x, 310, "Utility Roller", "Bold", 11, INK)
+    lines = [
+        "Rolling hamstring curls, rollouts, pikes",
+        "and split squats: bodyweight loading",
+        "for the knee and core, progressed with",
+        "power bands on its three pegs.",
+    ]
+    for i, line in enumerate(lines):
+        text(p, x, 323 + i * 10.4, line, "Regular", 7.9, BODY)
 
     # p8: studio reformer
     p = doc[7]
