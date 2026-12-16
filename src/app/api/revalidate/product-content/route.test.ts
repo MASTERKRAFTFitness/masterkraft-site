@@ -81,6 +81,7 @@ describe("what it flushes", () => {
   it("always revalidates the merchant feed", async () => {
     await call({ slugs: ["a"] });
     expect(revalidatePath).toHaveBeenCalledWith("/merchant-feed.xml");
+    expect(revalidatePath).toHaveBeenCalledWith("/meta-feed.xml");
   });
 
   // A Supabase database webhook sends record/old_record rather than slugs.

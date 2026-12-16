@@ -52,8 +52,11 @@ export const dynamic = "force-dynamic";
  * extra read an hour.
  */
 const TAGS = ["product-content", "product-images"] as const;
-/** The feed also reads product_content, so an edit invalidates it too. */
-const FEED = "/merchant-feed.xml";
+/**
+ * The feeds also read product_content, so an edit invalidates them too: the
+ * Google feed and the Meta (Instagram/Facebook shop) feed built from it.
+ */
+const FEEDS = ["/merchant-feed.xml", "/meta-feed.xml"] as const;
 
 /**
  * FAIL CLOSED, the same reasoning as api/cron/erp-mirror. A route that can flush
@@ -121,7 +124,7 @@ export async function POST(req: Request) {
 
   for (const tag of TAGS) revalidateTag(tag, { expire: 0 });
   for (const slug of slugs) revalidatePath(`/product/${slug}`);
-  revalidatePath(FEED);
+  for (const feed of FEEDS) revalidatePath(feed);
 
   // SAYING WHAT WAS NOT DONE IS THE USEFUL PART. With no slugs the data cache is
   // dropped but every already-rendered product page keeps its HTML until its own
@@ -138,7 +141,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     tags: TAGS,
-    revalidated: [...slugs.map((s) => `/product/${s}`), FEED],
+    revalidated: [...slugs.map((s) => `/product/${s}`), ...FEEDS],
     ...(warning ? { warning } : {}),
   });
 }
