@@ -6,10 +6,12 @@
 // range's landing page and gets a price mismatch the moment Google reads the
 // page for a different size.
 //
-// NO item_group_id. Grouping sizes made Google treat a range as one product
+// NO item_group_id (in the GOOGLE feed). Grouping sizes made Google treat a range as one product
 // with a size picker, so a search for "20kg hex dumbbell" competed as the whole
 // family. Each size is listed as a product in its own right, with its own title,
-// price, weight and ?size= link (28 Oct 2026).
+// price, weight and ?size= link (28 Oct 2026). The Meta feed (/meta-feed.xml)
+// does group them, so a tagged Instagram post shows one product with a size
+// picker; that is a browse surface, not a search one (17 Dec 2026).
 //
 // WHAT IS DELIBERATELY NOT IN HERE:
 //
@@ -56,6 +58,14 @@ export type FeedItem = {
   brand?: string;
   mpn: string;
   availability: "in_stock" | "backorder";
+  /**
+   * The range a size belongs to (its unit slug), for Meta only: Instagram shows
+   * a range as one product with a size picker, which is what a tagged post
+   * needs. Never written to the Google feed: see "NO item_group_id" above.
+   */
+  itemGroupId?: string;
+  /** The size label within a range, written with itemGroupId for Meta. */
+  size?: string;
   /** availability_date, required by Merchant Center on a backorder. See availabilityDate. */
   availabilityDate?: string;
   condition: "new";
@@ -336,6 +346,8 @@ function itemFor(
     brand: brandDisplayName(unit.brand),
     mpn: code,
     availability: backorder ? "backorder" : "in_stock",
+    itemGroupId: unit.isRange && size ? unit.slug : undefined,
+    size: unit.isRange && size ? size : undefined,
     availabilityDate: backorder ? availabilityDate(now, backorder) : undefined,
     condition: "new",
     googleProductCategory: googleCategory(unit),
@@ -537,6 +549,9 @@ export function feedToXml(
         tag("g:link", it.link),
         tag("g:image_link", it.imageLink),
         tag("g:availability", channelAvailability(it.availability, channel)),
+        // Meta only: groups a range's sizes into one Instagram product.
+        channel === "meta" ? tag("g:item_group_id", it.itemGroupId) : "",
+        channel === "meta" && it.itemGroupId ? tag("g:size", it.size) : "",
         tag("g:availability_date", it.availabilityDate),
         tag("g:condition", it.condition),
         tag("g:price", it.price),

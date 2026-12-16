@@ -425,3 +425,19 @@ describe("meta channel", () => {
     expect(google).not.toContain("available for order");
   });
 });
+
+// Instagram shows a range as one product with a size picker only when the sizes
+// share an item_group_id. Google must still never see one.
+describe("meta size grouping", () => {
+  it("groups a range's sizes for Meta and not for Google", () => {
+    const items = buildFeed(map()).items;
+    const ranged = items.filter((i) => i.itemGroupId);
+    expect(ranged.length).toBeGreaterThan(0);
+    const meta = feedToXml(items, new Date(), "meta");
+    expect(meta).toContain(`<g:item_group_id>${ranged[0].itemGroupId}</g:item_group_id>`);
+    expect(meta).toContain(`<g:size>`);
+    const google = feedToXml(items);
+    expect(google).not.toContain("item_group_id");
+    expect(google).not.toContain("<g:size>");
+  });
+});
