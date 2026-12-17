@@ -5,6 +5,13 @@ export type Fitout = {
   image: string;
   intro: string;
   points: string[];
+  /**
+   * What the fit-out covers, as a grid under the overview. Optional: the older
+   * market pages say it in `points` alone. The Pilates and physio pages carry it
+   * because they are January ad landing pages and a visitor from an ad needs to
+   * see the whole scope (layout, equipment, flooring, storage) on one screen.
+   */
+  scope?: { title: string; body: string }[];
 };
 
 export const fitouts: Fitout[] = [
@@ -80,19 +87,6 @@ export const fitouts: Fitout[] = [
     ],
   },
   {
-    slug: "home-gym-fitout",
-    name: "Home Gym",
-    blurb: "Premium home setups that bring commercial-grade quality into your own space.",
-    image: "/fitout/home-gym.jpg",
-    intro:
-      "Your home gym should be built to last. We help you make the most of the space you have with commercial-grade equipment scaled for the home.",
-    points: [
-      "Space-efficient rigs, benches and free weights",
-      "Commercial build quality for a lifetime of training",
-      "Tailored recommendations for your goals and footprint",
-    ],
-  },
-  {
     slug: "pt-studio-fitout",
     name: "PT Studio",
     blurb: "Compact, versatile studios that maximise revenue per square metre.",
@@ -103,6 +97,88 @@ export const fitouts: Fitout[] = [
       "Versatile functional zones in a compact footprint",
       "Equipment that covers strength, conditioning and mobility",
       "Fast fitout so you can start training sooner",
+    ],
+  },
+  {
+    // Added 17 Dec 2026 for the January fit-out ads. Hero image is a placeholder
+    // from the shared category set until we have photos of a reformer studio.
+    slug: "pilates-studio-fitout",
+    name: "Pilates Studio",
+    blurb: "Reformer studio fitouts planned around your bed count, the flow between classes and everything that has to live off the floor.",
+    image: "/category/body-weight.jpg",
+    intro:
+      "A reformer studio earns its money per bed, per class. We lay the room out around the number of beds you need and the space your instructors need to move between them, then supply the reformers, flooring and storage as one fitout, so the studio works from the first class.",
+    points: [
+      "Reformer layouts planned around bed count, clearances and instructor sightlines",
+      "Flooring and storage specified with the beds, not added after them",
+      "One supplier for reformers, flooring, storage and the small kit your classes use",
+    ],
+    scope: [
+      {
+        title: "Room layout",
+        body: "Bed spacing, walkways and the instructor's position, planned from your floor dimensions and shown to you in 3D before you commit.",
+      },
+      {
+        title: "Reformers",
+        body: "Reformers from our own range, specified for the bed count your timetable needs.",
+      },
+      {
+        title: "Flooring",
+        body: "Flooring chosen for the room and the classes you run, specified alongside the beds rather than after them.",
+      },
+      {
+        title: "Storage",
+        body: "Wall and floor storage for boxes, boards, balls and bands, so the room resets quickly between classes.",
+      },
+      {
+        title: "Small equipment",
+        body: "Bands, balance equipment and the other accessories your classes use, on the same order as the beds.",
+      },
+      {
+        title: "Install & service",
+        body: "Delivered and installed as one coordinated job, backed by our 72-hour service SLA, in writing.",
+      },
+    ],
+  },
+  {
+    // Added 17 Dec 2026 for the January fit-out ads. Hero image is a placeholder
+    // (cable machine with bands on the wall) until we have photos of a clinic gym.
+    slug: "physio-clinic-fitout",
+    name: "Physio Clinic",
+    blurb: "Rehab gym fitouts for physio and allied health clinics: strength and rehab equipment, flooring and storage, planned around how you treat.",
+    image: "/category/cardio.jpg",
+    intro:
+      "A clinic gym has to work for a patient taking their first loaded steps and for an athlete getting ready to play again, often in the same hour. We lay the rehab space out around how your practitioners treat, then supply the strength and rehab equipment, flooring and storage as one fitout.",
+    points: [
+      "Rehab gym areas laid out for supervised sessions and clear lines of sight",
+      "Strength, cable, band and balance equipment that covers early rehab through to return to sport",
+      "Flooring and storage that keep a shared clinic space safe and tidy between patients",
+    ],
+    scope: [
+      {
+        title: "Rehab gym layout",
+        body: "Treatment, exercise and supervision space planned from your floor dimensions and shown to you in 3D before you commit.",
+      },
+      {
+        title: "Strength & cable equipment",
+        body: "Racks, benches, dumbbells and cable machines from our range, scaled to the room and the patients you see.",
+      },
+      {
+        title: "Rehab & balance equipment",
+        body: "Bands, balance boards, stability trainers and bikes for graded loading and conditioning work.",
+      },
+      {
+        title: "Flooring",
+        body: "Rubber flooring under the strength area and a surface that suits the rest of the room, specified together.",
+      },
+      {
+        title: "Storage",
+        body: "Racks and wall storage that keep small equipment off the floor and the space clear between appointments.",
+      },
+      {
+        title: "Install & service",
+        body: "Delivered and installed as one coordinated job, backed by our 72-hour service SLA, in writing.",
+      },
     ],
   },
   {

@@ -31,7 +31,7 @@ import { SITE_URL, portalLoginHref } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Gym Fitout Enquiry | Free 3D Design & Quote",
   description:
-    "Tell us about your space and our design team comes back within one business day with a 3D concept and an indicative price for your gym, studio or home setup.",
+    "Tell us about your space and our design team comes back within one business day with a 3D concept and an indicative price for your gym, studio or clinic.",
   alternates: { canonical: "/fitout-solution" },
 };
 
@@ -94,7 +94,7 @@ const process = [
 const faqs = [
   {
     q: "How much does a gym fitout cost?",
-    a: "It depends on the floor area and the spec, which is why the brief asks for a budget band rather than a figure. As a guide, a PT studio or home setup usually lands under $50k, a boutique studio between $50k and $150k, and a full commercial floor above that. You get an indicative price with your concept, before any commitment.",
+    a: "It depends on the floor area and the spec, which is why the brief asks for a budget band rather than a figure. As a guide, a PT studio usually lands under $50k, a boutique studio between $50k and $150k, and a full commercial floor above that. You get an indicative price with your concept, before any commitment.",
   },
   {
     q: "Is the 3D design really free?",
@@ -106,7 +106,7 @@ const faqs = [
   },
   {
     q: "Do you take on small projects?",
-    a: "Yes - home gyms and single-zone upgrades go through the same brief as a multi-site group. A small fitout done properly is how a lot of our commercial relationships started.",
+    a: "Yes - a single PT room or a one-zone upgrade goes through the same brief as a multi-site group. A small fitout done properly is how a lot of our commercial relationships started.",
   },
   {
     q: "What if I do not have a floor plan?",

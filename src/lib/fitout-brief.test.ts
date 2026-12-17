@@ -62,9 +62,9 @@ describe("briefLines", () => {
   // be able to reach the contact step in two taps. A summary that padded the
   // skipped answers with "-" would bury the two they did give.
   it("drops skipped answers instead of padding them", () => {
-    const lines = briefLines({ ...emptyBrief, projectType: "Home Gym", stage: "Gathering concepts" });
+    const lines = briefLines({ ...emptyBrief, projectType: "PT Studio", stage: "Gathering concepts" });
     expect(lines).toEqual([
-      ["Fitout type", "Home Gym"],
+      ["Fitout type", "PT Studio"],
       ["Project stage", "Gathering concepts"],
     ]);
   });

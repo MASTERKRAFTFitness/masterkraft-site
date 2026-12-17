@@ -48,16 +48,22 @@ export const projectTypes: Choice[] = [
     icon: "spark",
   },
   {
-    value: "Home Gym",
-    label: "Home Gym",
-    hint: "Commercial quality, domestic space",
-    icon: "home",
-  },
-  {
     value: "PT Studio",
     label: "PT Studio",
     hint: "Small-group and one-to-one coaching",
     icon: "whistle",
+  },
+  {
+    value: "Pilates Studio",
+    label: "Pilates Studio",
+    hint: "Reformer beds, flooring and storage",
+    icon: "group",
+  },
+  {
+    value: "Physio or Rehab Clinic",
+    label: "Physio / Rehab Clinic",
+    hint: "Rehab gym, strength and balance",
+    icon: "recovery",
   },
   {
     value: "Elite Sports",
