@@ -10,6 +10,7 @@ import RevlFeature from "@/components/marketing/RevlFeature";
 import FernwoodPakenhamCaseStudy from "@/components/marketing/FernwoodPakenhamCaseStudy";
 import FernwoodHornsbyCaseStudy from "@/components/marketing/FernwoodHornsbyCaseStudy";
 import IndieIronCallout from "@/components/indie-iron/IndieIronCallout";
+import FreeRenderOffer from "@/components/marketing/FreeRenderOffer";
 import { fitouts, getFitout } from "@/lib/fitouts";
 import { locations } from "@/lib/locations";
 import { withQualifier } from "@/lib/page-title";
@@ -150,6 +151,33 @@ export default async function FitoutTypePage({
           </ul>
         </aside>
       </section>
+
+      {/* The whole scope, for the market pages that spell it out (lib/fitouts). */}
+      {f.scope && (
+        <section className="border-t border-line">
+          <div className="container-mk py-20">
+            <div className="flex flex-col items-center text-center mb-12">
+              <Eyebrow className="mb-3">What We Fit Out</Eyebrow>
+              <h2 className="text-3xl lg:text-4xl font-bold">The Complete {f.name} Fitout</h2>
+              <p className="mt-3 text-ash max-w-2xl">
+                Design, equipment, flooring and storage from one supplier: the same scope behind
+                the 229 gyms, clinics and studios we have fitted out across 12 countries.
+              </p>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-line border border-line">
+              {f.scope.map((s) => (
+                <div key={s.title} className="bg-white p-8">
+                  <h3 className="text-lg font-bold">{s.title}</h3>
+                  <p className="mt-2 text-ash text-sm leading-relaxed">{s.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* The January ads' offer, on every page an ad can land on. */}
+      <FreeRenderOffer eyebrow={`${f.name} Fitouts`} />
 
       {/* Boutique fitness: showcase the real REVL studio fitout as proof. */}
       {(f.slug === "boutique-fitness-fitout" || f.slug === "commercial-gym-fitout") && <RevlFeature />}

@@ -7,11 +7,12 @@ import { fitouts } from "@/lib/fitouts";
 import { locations, comingSoonMarkets } from "@/lib/locations";
 import PageSchema, { PUBLISHER } from "@/components/seo/PageSchema";
 import { SITE_URL } from "@/lib/site";
+import FreeRenderOffer from "@/components/marketing/FreeRenderOffer";
 
 export const metadata: Metadata = {
   title: "Gym Fitouts | Design, Supply & Install",
   description:
-    "Gym fitouts designed, supplied and installed: boutique, commercial, elite sports, home, PT studio and education. Made by fitness professionals.",
+    "Gym fitouts designed, supplied and installed: commercial, boutique, PT, Pilates, physio, elite sports and education. Free 3D render of your floor.",
   alternates: { canonical: "/fitout" },
 };
 
@@ -91,6 +92,8 @@ export default function FitoutLanding() {
           ))}
         </div>
       </section>
+
+      <FreeRenderOffer />
 
       {/* Fitouts by location */}
       <section className="border-t border-line">
