@@ -148,7 +148,15 @@ export async function generateMetadata({
     description: padDescription(
       plainText(authored?.short) ||
         plainText(p.short_description) ||
-        (unit ? unitDescription(unit) : undefined),
+        // A snapshot record can exist with an EMPTY short description (the
+        // set-of-N plate and barbell packages, found by the 21 Dec sweep), which
+        // used to skip the ERP line below because `unit` is only resolved when
+        // the snapshot has nothing - and those pages went out with no
+        // description at all. Look the unit up for the description either way.
+        (() => {
+          const u = unit ?? erpUnitBySlug(unleashed, slug);
+          return u ? unitDescription(u) : `${p.name} from MASTERKRAFT, commercial gym equipment.`;
+        })(),
       "Wholesale pricing available to qualifying trade customers."
     ),
     alternates: { canonical: `/product/${canonicalSlug}` },
