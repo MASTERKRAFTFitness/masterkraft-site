@@ -48,7 +48,7 @@ multiple choice.
 
 | # | Question | Options (exact text) |
 |---|---|---|
-| Q1 | What are you fitting out? | Commercial Gym · Boutique Studio · Home Gym · PT Studio · Elite Sports · School or University |
+| Q1 | What are you fitting out? | Commercial Gym · Boutique Studio · PT Studio · Pilates Studio · Physio or Rehab Clinic · Elite Sports · School or University |
 | Q2 | Where is the project up to? | Ready to quote · Planning a build · Gathering concepts |
 | Q3 | Would you like the equipment in your own colours? | I'd like custom branded · Standard finishes are fine · Not sure - show me both |
 | Q4 | Rough budget for the equipment? | Under $10k · $10k - $50k · $50k - $150k · $150k+ · Not sure yet |

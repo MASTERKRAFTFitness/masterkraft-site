@@ -235,6 +235,11 @@ const nextConfig: NextConfig = {
       // before routing and would hide the new page.
       { source: "/product/preacher-bench", destination: "/equipment/strength/weight-benches", permanent: true },
 
+      // Home Gym stopped being a fitout type on 17 Dec 2026: fitouts are for
+      // businesses (studios, clinics, gyms, schools). Home gym EQUIPMENT is still
+      // sold in the shop; only the fitout page went. The index lists every type.
+      { source: "/fitout/home-gym-fitout", destination: "/fitout", permanent: true },
+
       // No redirect for /fitout/commercial-gym-fitout: it pointed at Independent
       // Gym from 19 Oct to 12 Nov 2026 and cost the page its ranking, so it is a
       // page of its own again (lib/fitouts.ts).
