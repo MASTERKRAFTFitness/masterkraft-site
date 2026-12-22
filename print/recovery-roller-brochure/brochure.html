@@ -133,7 +133,7 @@
   /* ---------- safety ---------- */
   .donts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 8mm; }
   .donts figure img { width: 100%; height: 34mm; object-fit: cover; border-radius: 1.2mm; display: block; }
-  .donts figure.txt { background: var(--charcoal); color: #fff; border-radius: 1.2mm; height: 34mm; display: flex; align-items: center; justify-content: center;
+  .donts .txt { background: var(--charcoal); color: #fff; border-radius: 1.2mm; height: 34mm; display: flex; align-items: center; justify-content: center;
                       font-family: "Oswald", sans-serif; font-size: 13pt; text-transform: uppercase; text-align: center; line-height: 1.1; padding: 3mm; }
   .donts figcaption { margin-top: 2mm; font-size: 8.5pt; color: var(--ash); }
   .donts figcaption b { color: var(--ink); display: block; font-family: "Oswald", sans-serif; font-weight: 500; text-transform: uppercase; font-size: 10pt; }
@@ -295,7 +295,7 @@
     <li><b>Check the unit</b><span>Housing, power lead and roller drum undamaged; rollers turn freely without catching or unusual noise.</span></li>
     <li><b>Power on</b><span>Plug in and switch on at the main switch. The self-test runs and the unit goes to standby.</span></li>
     <li><b>Set the program</b><span>Choose speed, direction and time on the touchscreen for the area and the user.</span></li>
-    <li><b>Prepare the user</b><span>Close-fitting activewear, long hair tied up, water and a towel within reach.</span></li>
+    <li><b>Prepare the user</b><span>Jewellery off, long hair tied up, close-fitting activewear, water and a towel within reach.</span></li>
     <li><b>Run the session</b><span>The user lines the area up against the drum and starts. The rollers run automatically; no hands needed.</span></li>
     <li><b>Next area</b><span>The unit stops when the time is up. Reset the program for the next area and check in on how the user feels.</span></li>
     <li><b>Shut down</b><span>Switch off, unplug, and wipe down the rollers and contact surfaces before the next user.</span></li>
@@ -320,10 +320,12 @@
   <div class="donts">
     <figure><img src="img/no-hands.png" alt="Hand near the roller gap, crossed out"><figcaption><b>Hands and feet clear</b>Never put hands or feet into the roller gap.</figcaption></figure>
     <figure><img src="img/no-hair.png" alt="Loose hair near the rollers, crossed out"><figcaption><b>Hair tied up</b>Long hair must be tied back so it cannot hang into the gap.</figcaption></figure>
-    <figure class="txt" style="flex-direction:column">Close-fitting<br>activewear</figure>
+    <figure><div class="txt">Jewellery<br>off</div><figcaption><b>Nothing loose</b>Take off rings, watches, bracelets and necklaces. Wear close-fitting activewear.</figcaption></figure>
   </div>
 
-  <h3 style="margin-top:10mm">Who should not use it</h3>
+  <p class="note"><b>On-screen reminder:</b> Before each session, the touchscreen tells the user to take off jewellery and tie up long hair.</p>
+
+  <h3 style="margin-top:8mm">Who should not use it</h3>
   <p class="muted" style="margin-top:2mm">Ask every new user. If any of these apply, they should not use the machine without clearance from their doctor.</p>
   <div class="contra">
     <p>Pregnant or breastfeeding; menstruating (abdomen only).</p>
