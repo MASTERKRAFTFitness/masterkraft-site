@@ -30,6 +30,19 @@ import { productCopy, productCopyHtml } from "@/lib/product-copy";
 import { filterListable, formatPrice, isBrandSku, type WcProduct } from "@/lib/woocommerce";
 import type { EnrichedProduct } from "@/lib/unleashed";
 
+/**
+ * The 1.25, 1.5 and 2.5kg "(3 Grip)" / "(4 Grip)" plates. They are solid: grips
+ * start at 5kg. A card opens on its first size, so without this a solid plate
+ * fronts a range named for its grips (Dec 2026, when they got their own photos).
+ */
+const SOLID_SMALL_PLATE = /^MWWPO(?:U(?:01|02|08|11)|PR0[12])$/i;
+
+/** A range's cover: its first size with a photo, passing over a solid plate where it can. */
+export function coverImage(members: { code: string; entry: { image?: string } }[]): string | undefined {
+  const withPhoto = members.filter((m) => m.entry.image);
+  return (withPhoto.find((m) => !SOLID_SMALL_PLATE.test(m.code)) ?? withPhoto[0])?.entry.image;
+}
+
 export type ErpUnit = {
   slug: string;
   name: string;
@@ -463,7 +476,7 @@ export function erpUnits(map: UnleashedMap): Map<string, ErpUnit> {
       sizes: members.map((m) => m.size).filter(Boolean),
       pricedCount: priced.length,
       inStock: members.some((m) => m.entry.stock > 0),
-      image: members.find((m) => m.entry.image)?.entry.image,
+      image: coverImage(members),
       wooSlug: page?.slug,
       wooId: page?.id,
       page,
